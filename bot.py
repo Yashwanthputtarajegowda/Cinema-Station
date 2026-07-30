@@ -24,33 +24,42 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.lower()
     
-    # 1. Karavali Movie
+    # ----------------------------------------------------
+    # KARAVALI MOVIE
+    # ----------------------------------------------------
     if 'karavali' in text:
+        photo_url = "https://t.me/gowdruvlogs/14"
+        
+        # 360p, 480p, 720p Quality Links
         keyboard = [
             [
                 InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
-                InlineKeyboardButton("420p Quality", url="https://1024terabox.com/s/1ljQn04JuvIYbb1PK9jbPTw")
-            ]
-        ]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-        await update.message.reply_text("Karavali Movie Quality Select ಮಾಡಿ:", reply_markup=reply_markup)
-        
-    # 2. Kantara Movie
-    elif 'kantara' in text:
-        keyboard = [
+                InlineKeyboardButton("480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
+            ],
             [
-                InlineKeyboardButton("480p Quality", url="https://t.me/your_480p_link"),
-                InlineKeyboardButton("1080p Quality", url="https://t.me/your_1080p_link")
+                InlineKeyboardButton("720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")
             ]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
-        await update.message.reply_text("Kantara Movie Quality Select ಮಾಡಿ:", reply_markup=reply_markup)
+        
+        try:
+            await update.message.reply_photo(
+                photo=photo_url,
+                caption="🎬 *Karavali Movie*\n\nದಯವಿಟ್ಟು ನಿಮ್ಮಿಷ್ಟದ Quality Select ಮಾಡಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ:",
+                parse_mode="Markdown",
+                reply_markup=reply_markup
+            )
+        except Exception:
+            await update.message.reply_text(
+                "🎬 *Karavali Movie*\n\nದಯವಿಟ್ಟು ನಿಮ್ಮಿಷ್ಟದ Quality Select ಮಾಡಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ:",
+                parse_mode="Markdown",
+                reply_markup=reply_markup
+            )
         
     else:
         await update.message.reply_text("ಸಾರಿ, ಈ ಮೂವಿ ಇನ್ನು ಸಿಕ್ಕಿಲ್ಲ.")
 
 def main():
-    # Start Web Server in background thread for Render Port Check
     threading.Thread(target=run_web_server, daemon=True).start()
     
     app = Application.builder().token(TOKEN).build()
