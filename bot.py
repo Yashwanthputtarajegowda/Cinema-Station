@@ -10,7 +10,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.lower()
     
     # ಮೂವಿ 1: (Karavali)
-    if 'Karavali' in text:
+    if 'karavali' in text:
         keyboard = [
             [
                 InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
