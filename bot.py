@@ -2,7 +2,7 @@ import os
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import threading
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
 TOKEN = '8603453505:AAHvokAwmYwgnPlAhc2WXUF9D41y_ZWrgH8'
 
@@ -19,45 +19,87 @@ def run_web_server():
     server.serve_forever()
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("ಹಲೋ! ಮೂವಿ ಹೆಸರು ಟೈಪ್ ಮಾಡಿ.")
+    await update.message.reply_text("ಹಲೋ! ಮೂವಿ ಹೆಸರು ಟೈಪ್ ಮಾಡಿ (ಉದಾಹರಣೆಗೆ: karavali, jananayagan).")
 
+# ----------------------------------------------------
+# 1. KARAVALI MOVIE FUNCTION
+# ----------------------------------------------------
+async def send_karavali(send_func):
+    photo_url = "https://t.me/gowdruvlogs/14"
+    
+    keyboard = [
+        # Quality Links
+        [
+            InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
+            InlineKeyboardButton("480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
+        ],
+        [
+            InlineKeyboardButton("720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")
+        ],
+        # 🌟 Suggestion Button for JanaNayagan
+        [
+            InlineKeyboardButton("🔥 JanaNayagan Movie ನೋಡಿ ➡️", callback_data="show_jananayagan")
+        ]
+    ]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+    caption = "🎬 *Karavali Movie*\n\nದಯವಿಟ್ಟು ನಿಮ್ಮಿಷ್ಟದ Quality Select ಮಾಡಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ:"
+
+    try:
+        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
+    except Exception:
+        await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
+
+# ----------------------------------------------------
+# 2. JANANAYAGAN MOVIE FUNCTION
+# ----------------------------------------------------
+async def send_jananayagan(send_func):
+    photo_url = "https://t.me/gowdruvlogs/19"
+    
+    keyboard = [
+        # Quality Links
+        [
+            InlineKeyboardButton("Telugu 720p HD", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA")
+        ],
+        [
+            InlineKeyboardButton("Tamil 720p HD", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")
+        ],
+        # 🌟 Suggestion Button for Karavali
+        [
+            InlineKeyboardButton("🔥 Karavali Movie ನೋಡಿ ➡️", callback_data="show_karavali")
+        ]
+    ]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+    caption = "🎬 *JanaNayagan Movie*\n\nನಿಮಗೆ ಬೇಕಾದ ಭಾಷೆಯ (Language) Quality ಬಟನ್ ಸೆಲೆಕ್ಟ್ ಮಾಡಿ:"
+
+    try:
+        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
+    except Exception:
+        await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
+
+# ----------------------------------------------------
+# TEXT MESSAGES HANDLER
+# ----------------------------------------------------
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.lower()
     
-    # ----------------------------------------------------
-    # KARAVALI MOVIE
-    # ----------------------------------------------------
     if 'karavali' in text:
-        photo_url = "https://t.me/gowdruvlogs/14"
-        
-        # 360p, 480p, 720p Quality Links
-        keyboard = [
-            [
-                InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
-                InlineKeyboardButton("480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
-            ],
-            [
-                InlineKeyboardButton("720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")
-            ]
-        ]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-        
-        try:
-            await update.message.reply_photo(
-                photo=photo_url,
-                caption="🎬 *Karavali Movie*\n\nದಯವಿಟ್ಟು ನಿಮ್ಮಿಷ್ಟದ Quality Select ಮಾಡಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ:",
-                parse_mode="Markdown",
-                reply_markup=reply_markup
-            )
-        except Exception:
-            await update.message.reply_text(
-                "🎬 *Karavali Movie*\n\nದಯವಿಟ್ಟು ನಿಮ್ಮಿಷ್ಟದ Quality Select ಮಾಡಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ:",
-                parse_mode="Markdown",
-                reply_markup=reply_markup
-            )
-        
+        await send_karavali(update.message.reply_photo)
+    elif 'jananayagan' in text or 'jana nayagan' in text:
+        await send_jananayagan(update.message.reply_photo)
     else:
         await update.message.reply_text("ಸಾರಿ, ಈ ಮೂವಿ ಇನ್ನು ಸಿಕ್ಕಿಲ್ಲ.")
+
+# ----------------------------------------------------
+# BUTTON CLICK (SUGGESTION) HANDLER
+# ----------------------------------------------------
+async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    
+    if query.data == "show_karavali":
+        await send_karavali(query.message.reply_photo)
+    elif query.data == "show_jananayagan":
+        await send_jananayagan(query.message.reply_photo)
 
 def main():
     threading.Thread(target=run_web_server, daemon=True).start()
@@ -65,6 +107,7 @@ def main():
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    app.add_handler(CallbackQueryHandler(handle_button_click))
     
     print("Bot starting...")
     app.run_polling()
