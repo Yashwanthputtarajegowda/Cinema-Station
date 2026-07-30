@@ -9,7 +9,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.lower()
     
-    # ಮೂವಿ 1: (KGF)
+    # ಮೂವಿ 1: (Karavali)
     if 'Karavali' in text:
         keyboard = [
             [
