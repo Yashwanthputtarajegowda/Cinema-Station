@@ -9,18 +9,18 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.lower()
     
-    # ಮೂವಿ 1: (Karavali)
+    # 1. Karavali Movie
     if 'karavali' in text:
         keyboard = [
             [
                 InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
-                InlineKeyboardButton("420p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
+                InlineKeyboardButton("420p Quality", url="https://1024terabox.com/s/1ljQn04JuvIYbb1PK9jbPTw")
             ]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
         await update.message.reply_text("Karavali Movie Quality Select ಮಾಡಿ:", reply_markup=reply_markup)
         
-    # ಮೂವಿ 2: (Kantara)
+    # 2. Kantara Movie
     elif 'kantara' in text:
         keyboard = [
             [
