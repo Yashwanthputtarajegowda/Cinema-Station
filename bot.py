@@ -18,7 +18,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             ]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
-        await update.message.reply_text("KGF Movie Quality Select ಮಾಡಿ:", reply_markup=reply_markup)
+        await update.message.reply_text("Karavali Movie Quality Select ಮಾಡಿ:", reply_markup=reply_markup)
         
     # ಮೂವಿ 2: (Kantara)
     elif 'kantara' in text:
