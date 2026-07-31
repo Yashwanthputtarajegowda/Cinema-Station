@@ -75,7 +75,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(text, reply_markup=reply_markup)
 
 # ----------------------------------------------------
-# MOVIE FUNCTIONS (LATEST 2 MOVIES ONLY)
+# MOVIE FUNCTIONS (LATEST 2 MOVIES SUGGESTIONS)
 # ----------------------------------------------------
 # 1. KARAVALI (Kannada)
 async def send_karavali(send_func):
@@ -87,9 +87,8 @@ async def send_karavali(send_func):
             InlineKeyboardButton("480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
         ],
         [InlineKeyboardButton("720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")],
-        [
-            InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan_select")
-        ],
+        # 💡 Suggest Movie Section (ಬರೀ ಇತ್ತೀಚಿನ JanaNayagan ಮಾತ್ರ)
+        [InlineKeyboardButton("🎬 Suggestion: JanaNayagan", callback_data="show_jananayagan_select")],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
         *get_social_buttons(),
         [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_karavali")],
@@ -109,9 +108,8 @@ async def send_jananayagan_telugu(send_func):
     keyboard = [
         [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o")],
         [InlineKeyboardButton("Telugu 720p HD Quality", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA")],
-        [
-            InlineKeyboardButton("Karavali", callback_data="show_karavali")
-        ],
+        # 💡 Suggest Movie Section (ಬರೀ ಇತ್ತೀಚಿನ Karavali ಮಾತ್ರ)
+        [InlineKeyboardButton("🎬 Suggestion: Karavali", callback_data="show_karavali")],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
         *get_social_buttons(),
         [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")],
@@ -131,9 +129,8 @@ async def send_jananayagan_tamil(send_func):
     keyboard = [
         [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o")],
         [InlineKeyboardButton("Tamil 720p HD Quality", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")],
-        [
-            InlineKeyboardButton("Karavali", callback_data="show_karavali")
-        ],
+        # 💡 Suggest Movie Section (ಬರೀ ಇತ್ತೀಚಿನ Karavali ಮಾತ್ರ)
+        [InlineKeyboardButton("🎬 Suggestion: Karavali", callback_data="show_karavali")],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
         *get_social_buttons(),
         [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")],
@@ -148,7 +145,7 @@ async def send_jananayagan_tamil(send_func):
         await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
 
 # ----------------------------------------------------
-# LANGUAGE BASED MOVIE LISTS (Filtered for 2 Movies)
+# LANGUAGE BASED MOVIE LISTS
 # ----------------------------------------------------
 async def show_language_movies(query, lang_code):
     if lang_code == "kannada":
@@ -166,7 +163,7 @@ async def show_language_movies(query, lang_code):
             [InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")]
         ]
         text = "*Available Tamil Movies:*"
-    else: # English, Hindi, etc.
+    else:
         keyboard = []
         text = "❌ *No file / Movie not uploaded yet for this language.*"
 
@@ -283,4 +280,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-    
