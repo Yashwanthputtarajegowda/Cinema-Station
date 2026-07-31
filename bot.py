@@ -28,26 +28,18 @@ async def send_karavali(send_func):
     photo_url = "https://t.me/gowdruvlogs/14"
     
     keyboard = [
-        # 🎬 Official Karavali Trailer Link
-        [
-            InlineKeyboardButton("🎬 Watch Trailer", url="https://youtu.be/DxZ2RuvRrbs?si=CYvAeRd9jFpzgDxy")
-        ],
-        # Quality Links
-        [
-            InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
-            InlineKeyboardButton("480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
-        ],
-        [
-            InlineKeyboardButton("720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")
-        ],
-        # 🌟 3 Suggestion Buttons
-        [
-            InlineKeyboardButton("🔥 JanaNayagan ➡️", callback_data="show_jananayagan"),
-            InlineKeyboardButton("🔥 Con City ➡️", callback_data="show_con_city")
-        ],
-        [
-            InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
-        ]
+        # 1. Trailer
+        [InlineKeyboardButton("🎬 Watch Trailer", url="https://youtu.be/DxZ2RuvRrbs?si=CYvAeRd9jFpzgDxy")],
+        
+        # 2. Quality Links (Single Row Each for Clean Look)
+        [InlineKeyboardButton("📥 360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA")],
+        [InlineKeyboardButton("📥 480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")],
+        [InlineKeyboardButton("📥 720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")],
+        
+        # 3. Suggestions
+        [InlineKeyboardButton("🔥 JanaNayagan ➡️", callback_data="show_jananayagan")],
+        [InlineKeyboardButton("🔥 Con City ➡️", callback_data="show_con_city")],
+        [InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     caption = (
@@ -70,20 +62,13 @@ async def send_jananayagan(send_func):
     
     keyboard = [
         # Quality Links
-        [
-            InlineKeyboardButton("Telugu 720p HD", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA")
-        ],
-        [
-            InlineKeyboardButton("Tamil 720p HD", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")
-        ],
-        # 🌟 3 Suggestion Buttons
-        [
-            InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali"),
-            InlineKeyboardButton("🔥 Con City ➡️", callback_data="show_con_city")
-        ],
-        [
-            InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
-        ]
+        [InlineKeyboardButton("📥 Telugu 720p HD", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA")],
+        [InlineKeyboardButton("📥 Tamil 720p HD", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")],
+        
+        # Suggestions
+        [InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali")],
+        [InlineKeyboardButton("🔥 Con City ➡️", callback_data="show_con_city")],
+        [InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     caption = (
@@ -106,26 +91,17 @@ async def send_con_city(send_func):
     
     keyboard = [
         # Quality Links
-        [
-            InlineKeyboardButton("400 MB", url="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ"),
-            InlineKeyboardButton("700 MB", url="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ")
-        ],
-        [
-            InlineKeyboardButton("1.1 GB", url="https://1024terabox.com/s/1SNDuRV3we-NtpdVNDK4IKQ"),
-            InlineKeyboardButton("1.6 GB", url="https://1024terabox.com/s/13FM9Zqz8EA5vgrlpwk29YA")
-        ],
-        [
-            InlineKeyboardButton("2.3 GB", url="https://1024terabox.com/s/1HaWc9mnoSdbdz8rVtDlokQ"),
-            InlineKeyboardButton("3.1 GB", url="https://1024terabox.com/s/1A9W0b-KDqiqCGmnsuqmMJA")
-        ],
-        # 🌟 3 Suggestion Buttons
-        [
-            InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali"),
-            InlineKeyboardButton("🔥 JanaNayagan ➡️", callback_data="show_jananayagan")
-        ],
-        [
-            InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
-        ]
+        [InlineKeyboardButton("📥 400 MB", url="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ")],
+        [InlineKeyboardButton("📥 700 MB", url="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ")],
+        [InlineKeyboardButton("📥 1.1 GB", url="https://1024terabox.com/s/1SNDuRV3we-NtpdVNDK4IKQ")],
+        [InlineKeyboardButton("📥 1.6 GB", url="https://1024terabox.com/s/13FM9Zqz8EA5vgrlpwk29YA")],
+        [InlineKeyboardButton("📥 2.3 GB", url="https://1024terabox.com/s/1HaWc9mnoSdbdz8rVtDlokQ")],
+        [InlineKeyboardButton("📥 3.1 GB", url="https://1024terabox.com/s/1A9W0b-KDqiqCGmnsuqmMJA")],
+        
+        # Suggestions
+        [InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali")],
+        [InlineKeyboardButton("🔥 JanaNayagan ➡️", callback_data="show_jananayagan")],
+        [InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     caption = (
