@@ -29,20 +29,20 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Welcome to Movie Bot! 🎬\nType any movie name to search")
 
 # ----------------------------------------------------
-# COMMON SOCIAL MEDIA BUTTONS FUNCTION (NO LOGOS, LAST POSITION)
+# SOCIAL MEDIA BUTTONS WITH EMOJIS (AT THE END)
 # ----------------------------------------------------
 def get_social_buttons():
     return [
         [
-            InlineKeyboardButton("YouTube", url=YOUTUBE_LINK),
-            InlineKeyboardButton("Instagram", url=INSTAGRAM_LINK)
+            InlineKeyboardButton("🔴 YouTube", url=YOUTUBE_LINK),
+            InlineKeyboardButton("📸 Instagram", url=INSTAGRAM_LINK)
         ],
         [
-            InlineKeyboardButton("Facebook", url=FACEBOOK_LINK),
-            InlineKeyboardButton("Threads", url=THREADS_LINK)
+            InlineKeyboardButton("🔵 Facebook", url=FACEBOOK_LINK),
+            InlineKeyboardButton("🧵 Threads", url=THREADS_LINK)
         ],
         [
-            InlineKeyboardButton("Telegram Channel", url=TELEGRAM_LINK)
+            InlineKeyboardButton("📢 Telegram Channel", url=TELEGRAM_LINK)
         ]
     ]
 
@@ -56,13 +56,13 @@ async def send_karavali(send_func):
         # 1. Trailer
         [InlineKeyboardButton("🎬 Watch Trailer", url="https://youtu.be/DxZ2RuvRrbs?si=CYvAeRd9jFpzgDxy")],
         
-        # 2. Quality Links
+        # 2. Quality Links (No Emojis - Text Only)
         [
-            InlineKeyboardButton("📥 360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
-            InlineKeyboardButton("📥 480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
+            InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
+            InlineKeyboardButton("480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
         ],
         [
-            InlineKeyboardButton("📥 720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")
+            InlineKeyboardButton("720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")
         ],
         
         # 3. Suggestions
@@ -74,7 +74,7 @@ async def send_karavali(send_func):
             InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
         ],
         
-        # 4. Social Media Buttons (At the very last)
+        # 4. Social Media Buttons with Emojis
         *get_social_buttons()
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
@@ -97,10 +97,10 @@ async def send_jananayagan(send_func):
     photo_url = "https://t.me/gowdruvlogs/19"
     
     keyboard = [
-        # 1. Quality Links
+        # 1. Quality Links (No Emojis - Text Only)
         [
-            InlineKeyboardButton("📥 Telugu 720p HD", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA"),
-            InlineKeyboardButton("📥 Tamil 720p HD", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")
+            InlineKeyboardButton("Telugu 720p HD", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA"),
+            InlineKeyboardButton("Tamil 720p HD", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")
         ],
         
         # 2. Suggestions
@@ -112,7 +112,7 @@ async def send_jananayagan(send_func):
             InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
         ],
         
-        # 3. Social Media Buttons (At the very last)
+        # 3. Social Media Buttons with Emojis
         *get_social_buttons()
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
@@ -135,18 +135,18 @@ async def send_con_city(send_func):
     photo_url = "https://t.me/gowdruvlogs/12"
     
     keyboard = [
-        # 1. Quality Links
+        # 1. Quality Links (No Emojis - Text Only)
         [
-            InlineKeyboardButton("📥 400 MB", url="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ"),
-            InlineKeyboardButton("📥 700 MB", url="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ")
+            InlineKeyboardButton("400 MB", url="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ"),
+            InlineKeyboardButton("700 MB", url="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ")
         ],
         [
-            InlineKeyboardButton("📥 1.1 GB", url="https://1024terabox.com/s/1SNDuRV3we-NtpdVNDK4IKQ"),
-            InlineKeyboardButton("📥 1.6 GB", url="https://1024terabox.com/s/13FM9Zqz8EA5vgrlpwk29YA")
+            InlineKeyboardButton("1.1 GB", url="https://1024terabox.com/s/1SNDuRV3we-NtpdVNDK4IKQ"),
+            InlineKeyboardButton("1.6 GB", url="https://1024terabox.com/s/13FM9Zqz8EA5vgrlpwk29YA")
         ],
         [
-            InlineKeyboardButton("📥 2.3 GB", url="https://1024terabox.com/s/1HaWc9mnoSdbdz8rVtDlokQ"),
-            InlineKeyboardButton("📥 3.1 GB", url="https://1024terabox.com/s/1A9W0b-KDqiqCGmnsuqmMJA")
+            InlineKeyboardButton("2.3 GB", url="https://1024terabox.com/s/1HaWc9mnoSdbdz8rVtDlokQ"),
+            InlineKeyboardButton("3.1 GB", url="https://1024terabox.com/s/1A9W0b-KDqiqCGmnsuqmMJA")
         ],
         
         # 2. Suggestions
@@ -158,7 +158,7 @@ async def send_con_city(send_func):
             InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
         ],
         
-        # 3. Social Media Buttons (At the very last)
+        # 3. Social Media Buttons with Emojis
         *get_social_buttons()
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
@@ -180,11 +180,11 @@ async def send_con_city(send_func):
 async def send_all_movies(send_func):
     keyboard = [
         [
-            InlineKeyboardButton("🎬 Karavali", callback_data="show_karavali"),
-            InlineKeyboardButton("🎬 JanaNayagan", callback_data="show_jananayagan")
+            InlineKeyboardButton("Karavali", callback_data="show_karavali"),
+            InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan")
         ],
         [
-            InlineKeyboardButton("🎬 Con City", callback_data="show_con_city")
+            InlineKeyboardButton("Con City", callback_data="show_con_city")
         ]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
