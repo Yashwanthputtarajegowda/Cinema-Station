@@ -6,6 +6,13 @@ from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQu
 
 TOKEN = '8603453505:AAHvokAwmYwgnPlAhc2WXUF9D41y_ZWrgH8'
 
+# 🌐 ಸೋಶಿಯಲ್ ಮೀಡಿಯಾ ಲಿಂಕ್‌ಗಳು
+YOUTUBE_LINK = "https://youtube.com/@gowdruvlogs2?si=VbKrOTlffI3Z-swa"
+INSTAGRAM_LINK = "https://www.instagram.com/gowdruvlogs?igsh=anlnY2d2N3V4YWQw"
+FACEBOOK_LINK = "https://www.facebook.com/share/1DFYPXuxbv/"
+THREADS_LINK = "https://www.threads.com/@gowdruvlogs"
+TELEGRAM_LINK = "https://t.me/gowdruvlogs"
+
 # Dummy Web Server to keep Render Web Service happy
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -22,6 +29,24 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Welcome to Movie Bot! 🎬\nType any movie name to search")
 
 # ----------------------------------------------------
+# COMMON SOCIAL MEDIA BUTTONS FUNCTION
+# ----------------------------------------------------
+def get_social_buttons():
+    return [
+        [
+            InlineKeyboardButton("🔴 YouTube", url=YOUTUBE_LINK),
+            InlineKeyboardButton("📸 Instagram", url=INSTAGRAM_LINK)
+        ],
+        [
+            InlineKeyboardButton("🔵 Facebook", url=FACEBOOK_LINK),
+            InlineKeyboardButton("🧵 Threads", url=THREADS_LINK)
+        ],
+        [
+            InlineKeyboardButton("📢 Telegram Channel", url=TELEGRAM_LINK)
+        ]
+    ]
+
+# ----------------------------------------------------
 # 1. KARAVALI MOVIE FUNCTION
 # ----------------------------------------------------
 async def send_karavali(send_func):
@@ -31,7 +56,7 @@ async def send_karavali(send_func):
         # 1. Trailer
         [InlineKeyboardButton("🎬 Watch Trailer", url="https://youtu.be/DxZ2RuvRrbs?si=CYvAeRd9jFpzgDxy")],
         
-        # 2. Quality Links (2 Buttons per Row)
+        # 2. Quality Links
         [
             InlineKeyboardButton("📥 360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
             InlineKeyboardButton("📥 480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
@@ -40,7 +65,10 @@ async def send_karavali(send_func):
             InlineKeyboardButton("📥 720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")
         ],
         
-        # 3. Suggestions (2 Buttons per Row)
+        # 3. Social Media Buttons
+        *get_social_buttons(),
+        
+        # 4. Suggestions
         [
             InlineKeyboardButton("🔥 JanaNayagan ➡️", callback_data="show_jananayagan"),
             InlineKeyboardButton("🔥 Con City ➡️", callback_data="show_con_city")
@@ -69,13 +97,16 @@ async def send_jananayagan(send_func):
     photo_url = "https://t.me/gowdruvlogs/19"
     
     keyboard = [
-        # Quality Links (2 Buttons per Row)
+        # Quality Links
         [
             InlineKeyboardButton("📥 Telugu 720p HD", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA"),
             InlineKeyboardButton("📥 Tamil 720p HD", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")
         ],
         
-        # Suggestions (2 Buttons per Row)
+        # Social Media Buttons
+        *get_social_buttons(),
+        
+        # Suggestions
         [
             InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali"),
             InlineKeyboardButton("🔥 Con City ➡️", callback_data="show_con_city")
@@ -104,7 +135,7 @@ async def send_con_city(send_func):
     photo_url = "https://t.me/gowdruvlogs/12"
     
     keyboard = [
-        # Quality Links (2 Buttons per Row)
+        # Quality Links
         [
             InlineKeyboardButton("📥 400 MB", url="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ"),
             InlineKeyboardButton("📥 700 MB", url="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ")
@@ -118,7 +149,10 @@ async def send_con_city(send_func):
             InlineKeyboardButton("📥 3.1 GB", url="https://1024terabox.com/s/1A9W0b-KDqiqCGmnsuqmMJA")
         ],
         
-        # Suggestions (2 Buttons per Row)
+        # Social Media Buttons
+        *get_social_buttons(),
+        
+        # Suggestions
         [
             InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali"),
             InlineKeyboardButton("🔥 JanaNayagan ➡️", callback_data="show_jananayagan")
