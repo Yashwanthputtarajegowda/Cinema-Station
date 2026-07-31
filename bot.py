@@ -7,8 +7,8 @@ from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQu
 # 🔑 Cinema Station ಬಾಟ್‌ನ API Token
 TOKEN = '8921935217:AAESIj6KCCcIzmvdJWSeqNYTyEbeH3S44k4'
 
-# 👤 ನಿಮ್ಮ (Admin) Telegram ID
-ADMIN_ID = 8272078292  
+# 📢 ನಿಮ್ಮ Private Log Channel ID
+LOG_CHANNEL_ID = -1004358952087
 
 # Dummy Web Server to keep Render Web Service happy
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
@@ -69,12 +69,12 @@ def get_language_keyboard(movie_name=""):
     ]
 
 # ----------------------------------------------------
-# 1. START COMMAND (WITH DETAILED ADMIN ALERT)
+# 1. START COMMAND (SENDS TO LOG CHANNEL)
 # ----------------------------------------------------
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     
-    # 🔔 ಯೂಸರ್ ಬಗ್ಗೆ ಹೆಚ್ಚಿನ ವಿವರಗಳೊಂದಿಗೆ Admin ಗೆ ಕಳುಹಿಸುವ ನೋಟಿಫಿಕೇಶನ್
+    # 🔔 ಯೂಸರ್ ಪೂರ್ಣ ವಿವರಗಳನ್ನು Log Channel ಗೆ ಕಳುಹಿಸುವುದು
     first_name = user.first_name if user.first_name else "N/A"
     last_name = user.last_name if user.last_name else "N/A"
     username = f"@{user.username}" if user.username else "N/A"
@@ -82,7 +82,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     is_premium = "Yes ⭐" if user.is_premium else "No"
     profile_link = f"tg://user?id={user.id}"
 
-    admin_text = (
+    log_text = (
         f"🚨 *New User Joined Cinema Station Bot!*\n\n"
         f"👤 *First Name:* {first_name}\n"
         f"👤 *Last Name:* {last_name}\n"
@@ -93,9 +93,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"⭐ *Telegram Premium:* {is_premium}"
     )
     try:
-        await context.bot.send_message(chat_id=ADMIN_ID, text=admin_text, parse_mode="Markdown")
+        await context.bot.send_message(chat_id=LOG_CHANNEL_ID, text=log_text, parse_mode="Markdown")
     except Exception as e:
-        print(f"Failed to send admin notification: {e}")
+        print(f"Failed to send log to channel: {e}")
 
     keyboard = [
         [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")],
@@ -259,11 +259,22 @@ async def send_all_movies(send_func):
     await send_func(text="*Available Movies List:*\nClick on any movie below to view links.", parse_mode="Markdown", reply_markup=reply_markup)
 
 # ----------------------------------------------------
-# TEXT MESSAGES HANDLER
+# 2. TEXT MESSAGES HANDLER (SENDS SEARCH TO LOG CHANNEL)
 # ----------------------------------------------------
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
     text = update.message.text.lower()
     
+    # 🔍 2. ಯೂಸರ್ ಸರ್ಚ್ ಆಕ್ಟಿವಿಟಿಯನ್ನು Log Channel ಗೆ ಕಳುಹಿಸುವುದು
+    try:
+        await context.bot.send_message(
+            chat_id=LOG_CHANNEL_ID,
+            text=f"🔍 *User Search Activity!*\n👤 *User:* {user.full_name} (`{user.id}`)\n💬 *Typed:* `{update.message.text}`",
+            parse_mode="Markdown"
+        )
+    except Exception as e:
+        print(f"Failed to log search activity: {e}")
+
     movie_key = ""
     if 'karavali' in text:
         movie_key = "karavali"
@@ -279,13 +290,24 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Sorry, this movie is not available yet. Please use /start to view available options.")
 
 # ----------------------------------------------------
-# BUTTON CLICK HANDLER
+# 3. BUTTON CLICK HANDLER (SENDS BUTTON CLICKS TO LOG CHANNEL)
 # ----------------------------------------------------
 async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
+    user = update.effective_user
     await query.answer()
     
     data = query.data
+    
+    # 📊 3. ಯೂಸರ್ ಬಟನ್ ಕ್ಲಿಕ್ಸ್ ಆಕ್ಟಿವಿಟಿಯನ್ನು Log Channel ಗೆ ಕಳುಹಿಸುವುದು
+    try:
+        await context.bot.send_message(
+            chat_id=LOG_CHANNEL_ID,
+            text=f"📊 *User Button Click Activity!*\n👤 *User:* {user.full_name} (`{user.id}`)\n🔘 *Clicked Action:* `{data}`",
+            parse_mode="Markdown"
+        )
+    except Exception as e:
+        print(f"Failed to log button click: {e}")
     
     if data == "open_language_menu":
         reply_markup = InlineKeyboardMarkup(get_language_keyboard())
@@ -361,4 +383,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-    
+               
