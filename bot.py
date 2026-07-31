@@ -1,6 +1,7 @@
 import os
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import threading
+import re
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
@@ -72,34 +73,29 @@ def get_language_keyboard(movie_name=""):
     ]
 
 # ----------------------------------------------------
-# 👤 ADMIN SEND COMMAND (ಯೂಸರ್‌ಗೆ ನೇರವಾಗಿ ಮೆಸೇಜ್ ಕಳುಹಿಸಲು)
+# 💬 CHANNEL REPLY HANDLER (ಚಾನಲ್‌ನಲ್ಲೇ ರಿಪ್ಲೈ ಮಾಡಿ ಯೂಸರ್‌ಗೆ ಕಳುಹಿಸುವುದು)
 # ----------------------------------------------------
-async def send_to_user(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user = update.effective_user
-    
-    if user.id != ADMIN_ID:
-        await update.message.reply_text("❌ You are not authorized to use this command.")
+async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    msg = update.channel_post or update.message
+    if not msg or not msg.reply_to_message:
         return
 
-    try:
-        args = context.args
-        if len(args) < 2:
-            await update.message.reply_text("⚠️ ಬಳಕೆಯ ವಿಧಾನ: `/send <User_ID> <Message>`", parse_mode="Markdown")
-            return
+    # ರಿಪ್ಲೈ ಮಾಡಲಾದ ಮೆಸೇಜ್‌ನಿಂದ User ID ಹುಡುಕುವುದು
+    original_text = msg.reply_to_message.text or msg.reply_to_message.caption or ""
+    match = re.search(r"User ID:\s*`?(\d+)`?", original_text) or re.search(r"\(`?(\d+)`?\)", original_text)
 
-        target_user_id = int(args[0])
-        message_text = " ".join(args[1:])
+    if match:
+        target_user_id = int(match.group(1))
+        reply_text = msg.text
 
-        # ನೇರವಾಗಿ ಯೂಸರ್‌ಗೆ ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು
-        await context.bot.send_message(
-            chat_id=target_user_id,
-            text=f"📩 *Message from Admin:*\n\n{message_text}",
-            parse_mode="Markdown"
-        )
-        await update.message.reply_text(f"✅ Message successfully sent to User ID: `{target_user_id}`", parse_mode="Markdown")
-
-    except Exception as e:
-        await update.message.reply_text(f"❌ Failed to send message: {e}")
+        try:
+            await context.bot.send_message(
+                chat_id=target_user_id,
+                text=f"📩 *Message from Admin:*\n\n{reply_text}",
+                parse_mode="Markdown"
+            )
+        except Exception as e:
+            print(f"Failed to send reply to user {target_user_id}: {e}")
 
 # ----------------------------------------------------
 # 1. START COMMAND
@@ -401,9 +397,10 @@ def main():
     
     app = Application.builder().token(TOKEN).build()
     
-    # ⚠️ ಗಮನಿಸಿ: CommandHandler ಅನ್ನು MessageHandler ಗಿಂತ ಮೇಲ್ಭಾಗದಲ್ಲಿ ಇಡಬೇಕು!
     app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("send", send_to_user)) 
+    
+    # 📢 ಚಾನಲ್‌ನಲ್ಲಿ ನೀವು ಮಾಡುವ Replies ಹ್ಯಾಂಡಲ್ ಮಾಡಲು Handler
+    app.add_handler(MessageHandler(filters.Chat(LOG_CHANNEL_ID) & filters.REPLY, handle_channel_reply))
     
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     app.add_handler(CallbackQueryHandler(handle_button_click))
@@ -413,4 +410,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-    
+        
