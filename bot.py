@@ -4,7 +4,8 @@ import threading
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
-TOKEN = '8603453505:AAHvokAwmYwgnPlAhc2WXUF9D41y_ZWrgH8'
+# 🔑 ನಿಮ್ಮ ಹೊಸ ಬಾಟ್‌ನ API Token
+TOKEN = '8742280446:AAEpTfv2EguQx8VDVG2kWN7ZvJz9SDG3ihI'
 
 # 🌐 ಸೋಶಿಯಲ್ ಮೀಡಿಯಾ ಲಿಂಕ್‌ಗಳು
 YOUTUBE_LINK = "https://youtube.com/@gowdruvlogs2?si=VbKrOTlffI3Z-swa"
@@ -287,4 +288,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-        
+    
