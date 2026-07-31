@@ -67,8 +67,7 @@ def get_social_buttons():
 # ----------------------------------------------------
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = [
-        [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")],
-        [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")]
+        [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     text = "Welcome to Cinema Station Bot!\n\nPlease select an option below:"
@@ -254,7 +253,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         reply_markup = InlineKeyboardMarkup(get_language_keyboard(movie_key))
         await update.message.reply_text("Select Language:", reply_markup=reply_markup)
     else:
-        await update.message.reply_text("Sorry, this movie is not available yet. Please use /start to search or check available options.")
+        await update.message.reply_text("Sorry, this movie is not available yet. Please use /start to view available options.")
 
 # ----------------------------------------------------
 # BUTTON CLICK HANDLER
@@ -268,9 +267,6 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
     if data == "open_language_menu":
         reply_markup = InlineKeyboardMarkup(get_language_keyboard())
         await query.message.reply_text("Select Language:", reply_markup=reply_markup)
-
-    elif data == "prompt_search_movie":
-        await query.message.reply_text("Type movie name in chat to search.")
 
     elif data.startswith("change_movie_lang_"):
         movie_key = data.replace("change_movie_lang_", "")
@@ -339,4 +335,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-    
+        
