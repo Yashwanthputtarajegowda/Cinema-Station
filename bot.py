@@ -67,7 +67,8 @@ def get_social_buttons():
 # ----------------------------------------------------
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = [
-        [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")]
+        [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")],
+        [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     text = "Welcome to Cinema Station Bot!\n\nPlease select an option below:"
@@ -268,6 +269,9 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
         reply_markup = InlineKeyboardMarkup(get_language_keyboard())
         await query.message.reply_text("Select Language:", reply_markup=reply_markup)
 
+    elif data == "prompt_search_movie":
+        await query.message.reply_text("Type movie name in chat to search.")
+
     elif data.startswith("change_movie_lang_"):
         movie_key = data.replace("change_movie_lang_", "")
         reply_markup = InlineKeyboardMarkup(get_language_keyboard(movie_key))
@@ -335,4 +339,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-        
