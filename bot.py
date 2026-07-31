@@ -75,29 +75,39 @@ def get_language_keyboard(movie_name=""):
     ]
 
 # ----------------------------------------------------
-# 💬 CHANNEL 2 REPLY HANDLER (Channel 2 ರಲ್ಲಷ್ಟೇ ರಿಪ್ಲೈ ಮಾಡುವುದು)
+# 💬 CHANNEL 2 REPLY HANDLER (ಯೂಸರ್‌ಗೆ Quoted Reply ಮಾಡುವುದು)
 # ----------------------------------------------------
 async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
     msg = update.channel_post or update.message
     if not msg or not msg.reply_to_message:
         return
 
-    # ರಿಪ್ಲೈ ಮಾಡಲಾದ ಮೆಸೇಜ್‌ನಿಂದ User ID ಹುಡುಕುವುದು
     original_text = msg.reply_to_message.text or msg.reply_to_message.caption or ""
-    match = re.search(r"User ID:\s*`?(\d+)`?", original_text) or re.search(r"\(`?(\d+)`?\)", original_text)
+    
+    # User ID ಮತ್ತು ಮೂಲ Message ID ಯನ್ನು ಹುಡುಕುವುದು
+    user_match = re.search(r"User ID:\s*`?(\d+)`?", original_text) or re.search(r"\(`?(\d+)`?\)", original_text)
+    msg_id_match = re.search(r"Message ID:\s*`?(\d+)`?", original_text)
 
-    if match:
-        target_user_id = int(match.group(1))
+    if user_match:
+        target_user_id = int(user_match.group(1))
         reply_text = msg.text
+        reply_to_msg_id = int(msg_id_match.group(1)) if msg_id_match else None
 
         try:
+            # ಯೂಸರ್ ಮೆಸೇಜ್‌ಗೆ ನೇರವಾಗಿ ರಿಪ್ಲೈ ಆಗಿ ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು
+            await context.bot.send_message(
+                chat_id=target_user_id,
+                text=f"📩 *Message from Admin:*\n\n{reply_text}",
+                reply_to_message_id=reply_to_msg_id,
+                parse_mode="Markdown"
+            )
+        except Exception:
+            # ಒಂದು ವೇಳೆ original message_id ಸಿಗದಿದ್ದರೆ ನಾರ್ಮಲ್ ಆಗಿ ಕಳುಹಿಸುವುದು
             await context.bot.send_message(
                 chat_id=target_user_id,
                 text=f"📩 *Message from Admin:*\n\n{reply_text}",
                 parse_mode="Markdown"
             )
-        except Exception as e:
-            print(f"Failed to send reply to user {target_user_id}: {e}")
 
 # ----------------------------------------------------
 # 1. START COMMAND (SENDS TO CHANNEL 1)
@@ -122,7 +132,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🌐 *App Language:* `{lang_code}`\n"
         f"⭐ *Telegram Premium:* {is_premium}"
     )
-    # 🟢 Channel 1 ಗೆ ಹೊಸ ಯೂಸರ್ ವಿವರ ಕಳುಹಿಸುವುದು
     try:
         await context.bot.send_message(chat_id=NEW_USER_CHANNEL, text=log_text, parse_mode="Markdown")
     except Exception as e:
@@ -286,17 +295,18 @@ async def send_all_movies(send_func):
     await send_func(text="*Available Movies List:*\nClick on any movie below to view links.", parse_mode="Markdown", reply_markup=reply_markup)
 
 # ----------------------------------------------------
-# TEXT MESSAGES HANDLER (SENDS TO CHANNEL 2)
+# TEXT MESSAGES HANDLER (SENDS TO CHANNEL 2 WITH MESSAGE ID)
 # ----------------------------------------------------
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     text = update.message.text.lower()
+    user_msg_id = update.message.message_id
     
-    # 💬 Channel 2 ಗೆ ಯೂಸರ್ ಟೈಪ್ ಮಾಡಿದ ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು
+    # Message ID ಯನ್ನೂ ಸೇರಿಸಿ Channel 2 ಗೆ ಕಳುಹಿಸುವುದು
     try:
         await context.bot.send_message(
             chat_id=USER_MSG_CHANNEL,
-            text=f"💬 *User Message / Search Activity!*\n👤 *User:* {user.full_name}\n🆔 *User ID:* `{user.id}`\n💬 *Typed:* `{update.message.text}`",
+            text=f"💬 *User Message / Search Activity!*\n👤 *User:* {user.full_name}\n🆔 *User ID:* `{user.id}`\n📌 *Message ID:* `{user_msg_id}`\n💬 *Typed:* `{update.message.text}`",
             parse_mode="Markdown"
         )
     except Exception as e:
@@ -326,7 +336,6 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
     
     data = query.data
     
-    # 📊 Channel 3 ಗೆ ಬಟನ್ ಕ್ಲಿಕ್ ಆಕ್ಟಿವಿಟಿ ಕಳುಹಿಸುವುದು
     try:
         await context.bot.send_message(
             chat_id=BUTTON_ACT_CHANNEL,
@@ -404,7 +413,7 @@ def main():
     
     app.add_handler(CommandHandler("start", start))
     
-    # 💬 Channel 2 ನಲ್ಲಿ ಕಳುಹಿಸುವ Replies ಹ್ಯಾಂಡಲ್ ಮಾಡಲು Handler
+    # 💬 Channel 2 ನಲ್ಲಿ Replies ಹ್ಯಾಂಡಲ್ ಮಾಡುವುದು
     app.add_handler(MessageHandler(filters.Chat(USER_MSG_CHANNEL) & filters.REPLY, handle_channel_reply))
     
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
