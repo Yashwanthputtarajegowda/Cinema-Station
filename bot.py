@@ -19,7 +19,7 @@ def run_web_server():
     server.serve_forever()
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Welcome to Movie Bot! 🎬\nType any movie name to search (e.g., Karavali, JanaNayagan, Con City).")
+    await update.message.reply_text("Welcome to Movie Bot! 🎬\nType any movie name to search")
 
 # ----------------------------------------------------
 # 1. KARAVALI MOVIE FUNCTION
