@@ -61,7 +61,7 @@ def get_social_buttons():
     ]
 
 # ----------------------------------------------------
-# 1. START COMMAND (OPTION 1 & OPTION 2)
+# 1. START COMMAND
 # ----------------------------------------------------
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = [
@@ -73,7 +73,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(text, reply_markup=reply_markup)
 
 # ----------------------------------------------------
-# MOVIE FUNCTIONS (QUALITY, TRAILER, SOCIAL MEDIA LINKS)
+# MOVIE FUNCTIONS (WITH NEW LANGUAGE CHANGE OPTIONS)
 # ----------------------------------------------------
 async def send_karavali(send_func):
     photo_url = "https://t.me/gowdruvlogs/14"
@@ -88,7 +88,8 @@ async def send_karavali(send_func):
             InlineKeyboardButton("🔥 JanaNayagan ➡️", callback_data="show_jananayagan"),
             InlineKeyboardButton("🔥 Con City ➡️", callback_data="show_con_city")
         ],
-        [InlineKeyboardButton("🌐 Change Language", callback_data="open_language_menu")],
+        [InlineKeyboardButton("🌐 Change Movie Language", callback_data="change_movie_lang_karavali")],
+        [InlineKeyboardButton("🔄 Change to Another Movie / Language", callback_data="open_language_menu")],
         [InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")],
         *get_social_buttons()
     ]
@@ -112,7 +113,8 @@ async def send_jananayagan(send_func):
             InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali"),
             InlineKeyboardButton("🔥 Con City ➡️", callback_data="show_con_city")
         ],
-        [InlineKeyboardButton("🌐 Change Language", callback_data="open_language_menu")],
+        [InlineKeyboardButton("🌐 Change Movie Language", callback_data="change_movie_lang_jananayagan")],
+        [InlineKeyboardButton("🔄 Change to Another Movie / Language", callback_data="open_language_menu")],
         [InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")],
         *get_social_buttons()
     ]
@@ -144,7 +146,8 @@ async def send_con_city(send_func):
             InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali"),
             InlineKeyboardButton("🔥 JanaNayagan ➡️", callback_data="show_jananayagan")
         ],
-        [InlineKeyboardButton("🌐 Change Language", callback_data="open_language_menu")],
+        [InlineKeyboardButton("🌐 Change Movie Language", callback_data="change_movie_lang_concity")],
+        [InlineKeyboardButton("🔄 Change to Another Movie / Language", callback_data="open_language_menu")],
         [InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")],
         *get_social_buttons()
     ]
@@ -242,6 +245,12 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
     # Option 2: Search Prompt
     elif data == "prompt_search_movie":
         await query.message.reply_text("Type movie name in chat to search.")
+
+    # Change specific movie language
+    elif data.startswith("change_movie_lang_"):
+        movie_key = data.replace("change_movie_lang_", "")
+        reply_markup = InlineKeyboardMarkup(get_language_keyboard(movie_key))
+        await query.message.reply_text("Select Language:", reply_markup=reply_markup)
 
     # Direct search then language click
     elif data.startswith("movielang_"):
