@@ -27,21 +27,49 @@ def run_web_server():
     server.serve_forever()
 
 # ----------------------------------------------------
-# COMMON BUTTONS & KEYBOARDS
+# DYNAMIC LANGUAGE KEYBOARD WITH EMOJIS (✔️ / ❌)
 # ----------------------------------------------------
 def get_language_keyboard(movie_name=""):
-    prefix = f"movielang_{movie_name}_" if movie_name else "lang_"
+    if not movie_name:
+        # ಸಾಮಾನ್ಯ ಭಾಷಾ ಪಟ್ಟಿ (General Menu)
+        return [
+            [
+                InlineKeyboardButton("Kannada", callback_data="lang_kannada"),
+                InlineKeyboardButton("Telugu", callback_data="lang_telugu")
+            ],
+            [
+                InlineKeyboardButton("Tamil", callback_data="lang_tamil"),
+                InlineKeyboardButton("Hindi", callback_data="lang_hindi")
+            ],
+            [
+                InlineKeyboardButton("English", callback_data="lang_english"),
+                InlineKeyboardButton("All Movies", callback_data="show_all_movies")
+            ]
+        ]
+
+    # ನಿರ್ದಿಷ್ಟ ಮೂವಿಗೆ ✔️ ಮತ್ತು ❌ ಎಮೋಜಿಗಳನ್ನು ಸೆಟ್ ಮಾಡುವುದು
+    prefix = f"movielang_{movie_name}_"
+    
+    if movie_name == "karavali":
+        kn, te, ta, hi, en = "Kannada ✔️", "Telugu ❌", "Tamil ❌", "Hindi ❌", "English ❌"
+    elif movie_name == "jananayagan":
+        kn, te, ta, hi, en = "Kannada ❌", "Telugu ✔️", "Tamil ✔️", "Hindi ❌", "English ❌"
+    elif movie_name == "concity":
+        kn, te, ta, hi, en = "Kannada ✔️", "Telugu ❌", "Tamil ❌", "Hindi ❌", "English ❌"
+    else:
+        kn, te, ta, hi, en = "Kannada", "Telugu", "Tamil", "Hindi", "English"
+
     return [
         [
-            InlineKeyboardButton("Kannada", callback_data=f"{prefix}kannada"),
-            InlineKeyboardButton("Telugu", callback_data=f"{prefix}telugu")
+            InlineKeyboardButton(kn, callback_data=f"{prefix}kannada"),
+            InlineKeyboardButton(te, callback_data=f"{prefix}telugu")
         ],
         [
-            InlineKeyboardButton("Tamil", callback_data=f"{prefix}tamil"),
-            InlineKeyboardButton("Hindi", callback_data=f"{prefix}hindi")
+            InlineKeyboardButton(ta, callback_data=f"{prefix}tamil"),
+            InlineKeyboardButton(hi, callback_data=f"{prefix}hindi")
         ],
         [
-            InlineKeyboardButton("English", callback_data=f"{prefix}english"),
+            InlineKeyboardButton(en, callback_data=f"{prefix}english"),
             InlineKeyboardButton("All Movies", callback_data="show_all_movies")
         ]
     ]
@@ -77,7 +105,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ----------------------------------------------------
 # MOVIE FUNCTIONS
 # ----------------------------------------------------
-# 1. KARAVALI (Kannada)
+# 1. KARAVALI (Kannada Only)
 async def send_karavali(send_func):
     photo_url = "https://t.me/gowdruvlogs/14"
     keyboard = [
@@ -150,7 +178,7 @@ async def send_jananayagan_tamil(send_func):
     except Exception:
         await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
 
-# 4. CON CITY (Kannada / English)
+# 4. CON CITY (Kannada Only)
 async def send_con_city(send_func):
     photo_url = "https://t.me/gowdruvlogs/12"
     keyboard = [
@@ -177,7 +205,7 @@ async def send_con_city(send_func):
         [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    caption = "*Con City Movie*\nIMDb Rating: 7.8/10\nLanguage: English / Kannada Dubbed\n\nSelect quality:"
+    caption = "*Con City Movie*\nIMDb Rating: 7.8/10\nLanguage: Kannada Dubbed\n\nSelect quality:"
 
     try:
         await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
@@ -204,12 +232,7 @@ async def show_language_movies(query, lang_code):
             [InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")]
         ]
         text = "*Available Tamil Movies:*"
-    elif lang_code == "english":
-        keyboard = [
-            [InlineKeyboardButton("Con City (English)", callback_data="show_con_city")]
-        ]
-        text = "*Available English Movies:*"
-    else: # Hindi & empty languages
+    else: # English, Hindi, etc.
         keyboard = []
         text = "❌ *No file / Movie not uploaded yet for this language.*"
 
@@ -227,7 +250,7 @@ async def send_all_movies(send_func):
             InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")
         ],
         [
-            InlineKeyboardButton("Con City (Kannada / English)", callback_data="show_con_city")
+            InlineKeyboardButton("Con City (Kannada)", callback_data="show_con_city")
         ],
         [
             InlineKeyboardButton("Choice Language", callback_data="open_language_menu")
@@ -297,7 +320,7 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
                 await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
                 
         elif movie_key == "concity":
-            if selected_lang in ["kannada", "english"]:
+            if selected_lang == "kannada":
                 await send_con_city(query.message.reply_photo)
             else:
                 await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
@@ -339,3 +362,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+                        
