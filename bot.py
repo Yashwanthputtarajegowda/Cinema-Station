@@ -75,7 +75,7 @@ def get_language_keyboard(movie_name=""):
     ]
 
 # ----------------------------------------------------
-# 💬 CHANNEL 2 REPLY HANDLER (ಯೂಸರ್‌ಗೆ Quoted Reply ಮಾಡುವುದು)
+# 💬 CHANNEL 2 REPLY HANDLER
 # ----------------------------------------------------
 async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
     msg = update.channel_post or update.message
@@ -84,7 +84,6 @@ async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYP
 
     original_text = msg.reply_to_message.text or msg.reply_to_message.caption or ""
     
-    # User ID ಮತ್ತು ಮೂಲ Message ID ಯನ್ನು ಹುಡುಕುವುದು
     user_match = re.search(r"User ID:\s*`?(\d+)`?", original_text) or re.search(r"\(`?(\d+)`?\)", original_text)
     msg_id_match = re.search(r"Message ID:\s*`?(\d+)`?", original_text)
 
@@ -94,7 +93,6 @@ async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYP
         reply_to_msg_id = int(msg_id_match.group(1)) if msg_id_match else None
 
         try:
-            # ಯೂಸರ್ ಮೆಸೇಜ್‌ಗೆ ನೇರವಾಗಿ ರಿಪ್ಲೈ ಆಗಿ ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು
             await context.bot.send_message(
                 chat_id=target_user_id,
                 text=f"📩 *Message from Admin:*\n\n{reply_text}",
@@ -102,7 +100,6 @@ async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYP
                 parse_mode="Markdown"
             )
         except Exception:
-            # ಒಂದು ವೇಳೆ original message_id ಸಿಗದಿದ್ದರೆ ನಾರ್ಮಲ್ ಆಗಿ ಕಳುಹಿಸುವುದು
             await context.bot.send_message(
                 chat_id=target_user_id,
                 text=f"📩 *Message from Admin:*\n\n{reply_text}",
@@ -295,14 +292,13 @@ async def send_all_movies(send_func):
     await send_func(text="*Available Movies List:*\nClick on any movie below to view links.", parse_mode="Markdown", reply_markup=reply_markup)
 
 # ----------------------------------------------------
-# TEXT MESSAGES HANDLER (SENDS TO CHANNEL 2 WITH MESSAGE ID)
+# TEXT MESSAGES HANDLER (TYPOS & SHORTCUTS DETECTION)
 # ----------------------------------------------------
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    text = update.message.text.lower()
+    text = update.message.text.lower().strip()
     user_msg_id = update.message.message_id
     
-    # Message ID ಯನ್ನೂ ಸೇರಿಸಿ Channel 2 ಗೆ ಕಳುಹಿಸುವುದು
     try:
         await context.bot.send_message(
             chat_id=USER_MSG_CHANNEL,
@@ -313,13 +309,34 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         print(f"Failed to log user message to Channel 2: {e}")
 
     movie_key = ""
-    if 'karavali' in text:
+
+    # 1. KARAVALI (Typos/Spelling Mistakes Detection)
+    karavali_keywords = ['karavali', 'karavale', 'karvali', 'karavli', 'karawali', 'karavally']
+    if any(k in text for k in karavali_keywords):
         movie_key = "karavali"
-    elif 'jananayagan' in text or 'jana nayagan' in text:
+
+    # 2. JANANAYAGAN (Typos/Spelling Mistakes Detection)
+    jananayagan_keywords = ['jananayagan', 'jana nayagan', 'jananagan', 'jananayam', 'jananayag', 'jana nayak']
+    if any(k in text for k in jananayagan_keywords):
         movie_key = "jananayagan"
-    elif 'con city' in text or 'concity' in text or 'cool city' in text:
+
+    # 3. CON CITY (Typos/Spelling Mistakes Detection)
+    concity_keywords = ['con city', 'concity', 'cool city', 'kon city', 'con citi', 'conciti']
+    if any(k in text for k in concity_keywords):
         movie_key = "concity"
-    
+
+    # 4. KGF PART 1 & 2 (Shortcuts/Typos like KDF, KKF, KFG Detection)
+    kgf1_keywords = ['kgf 1', 'kgf1', 'kdf 1', 'kdf1', 'kfg 1', 'kfg1']
+    kgf2_keywords = ['kgf 2', 'kgf2', 'kkf 2', 'kkf2', 'kfg 2', 'kfg2', 'kdf 2', 'kdf2']
+
+    if any(k in text for k in kgf1_keywords):
+        await update.message.reply_text("🎬 *KGF Chapter 1* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
+        return
+    elif any(k in text for k in kgf2_keywords):
+        await update.message.reply_text("🎬 *KGF Chapter 2* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
+        return
+
+    # ಫಲಿತಾಂಶ ಕಳುಹಿಸುವುದು
     if movie_key:
         reply_markup = InlineKeyboardMarkup(get_language_keyboard(movie_key))
         await update.message.reply_text("Select Language:", reply_markup=reply_markup)
@@ -327,7 +344,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Sorry, this movie is not available yet. Please use /start to view available options.")
 
 # ----------------------------------------------------
-# BUTTON CLICK HANDLER (SENDS TO CHANNEL 3)
+# BUTTON CLICK HANDLER
 # ----------------------------------------------------
 async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -412,10 +429,7 @@ def main():
     app = Application.builder().token(TOKEN).build()
     
     app.add_handler(CommandHandler("start", start))
-    
-    # 💬 Channel 2 ನಲ್ಲಿ Replies ಹ್ಯಾಂಡಲ್ ಮಾಡುವುದು
     app.add_handler(MessageHandler(filters.Chat(USER_MSG_CHANNEL) & filters.REPLY, handle_channel_reply))
-    
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     app.add_handler(CallbackQueryHandler(handle_button_click))
     
