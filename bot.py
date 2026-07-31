@@ -45,7 +45,7 @@ def get_language_keyboard(movie_name=""):
         ]
     ]
 
-# ಸೋಶಿಯಲ್ ಮೀಡಿಯಾ ಬಟನ್‌ಗಳು ಮಾತ್ರ ಎಮೋಜಿಗಳೊಂದಿಗೆ
+# ಸೋಶಿಯಲ್ ಮೀಡಿಯಾ ಬಟನ್‌ಗಳು (ಎಮೋಜಿಗಳೊಂದಿಗೆ)
 def get_social_buttons():
     return [
         [
@@ -91,8 +91,8 @@ async def send_karavali(send_func):
         ],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
         *get_social_buttons(),
-        [InlineKeyboardButton("Change Movie Language", callback_data="change_movie_lang_karavali")],
-        [InlineKeyboardButton("Change to Another Movie / Language", callback_data="open_language_menu")]
+        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_karavali")],
+        [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     caption = "*Karavali Movie*\nIMDb Rating: 8.5/10\nLanguage: Kannada\n\nSelect quality:"
@@ -116,8 +116,8 @@ async def send_jananayagan(send_func):
         ],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
         *get_social_buttons(),
-        [InlineKeyboardButton("Change Movie Language", callback_data="change_movie_lang_jananayagan")],
-        [InlineKeyboardButton("Change to Another Movie / Language", callback_data="open_language_menu")]
+        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")],
+        [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     caption = "*JanaNayagan Movie*\nIMDb Rating: 8.0/10\nLanguage: Telugu / Tamil\n\nSelect quality:"
@@ -149,8 +149,8 @@ async def send_con_city(send_func):
         ],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
         *get_social_buttons(),
-        [InlineKeyboardButton("Change Movie Language", callback_data="change_movie_lang_concity")],
-        [InlineKeyboardButton("Change to Another Movie / Language", callback_data="open_language_menu")]
+        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_concity")],
+        [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     caption = "*Con City Movie*\nIMDb Rating: 7.8/10\nLanguage: English / Kannada Dubbed\n\nSelect quality:"
@@ -189,7 +189,7 @@ async def show_language_movies(query, lang_code):
         keyboard = []
         text = "Currently no movies available in this language. Please check back later!"
 
-    keyboard.append([InlineKeyboardButton("Change Language", callback_data="open_language_menu")])
+    keyboard.append([InlineKeyboardButton("Choice Language", callback_data="open_language_menu")])
     reply_markup = InlineKeyboardMarkup(keyboard)
     await query.message.reply_text(text=text, parse_mode="Markdown", reply_markup=reply_markup)
 
@@ -203,7 +203,7 @@ async def send_all_movies(send_func):
             InlineKeyboardButton("Con City", callback_data="show_con_city")
         ],
         [
-            InlineKeyboardButton("Change Language", callback_data="open_language_menu")
+            InlineKeyboardButton("Choice Language", callback_data="open_language_menu")
         ]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
@@ -287,4 +287,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-    
+        
