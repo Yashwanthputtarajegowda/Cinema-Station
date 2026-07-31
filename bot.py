@@ -87,7 +87,6 @@ async def send_karavali(send_func):
             InlineKeyboardButton("480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
         ],
         [InlineKeyboardButton("720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")],
-        # ಕೆಳಗಡೆ 2 ಸಜೆಶನ್ ಬಟನ್‌ಗಳು ಮಾತ್ರ (JanaNayagan & Con City)
         [
             InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan_select"),
             InlineKeyboardButton("Con City", callback_data="show_con_city")
@@ -111,7 +110,6 @@ async def send_jananayagan_telugu(send_func):
     keyboard = [
         [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o")],
         [InlineKeyboardButton("Telugu 720p HD Quality", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA")],
-        # ಕೆಳಗಡೆ 2 ಸಜೆಶನ್ ಬಟನ್‌ಗಳು ಮಾತ್ರ (Karavali & Con City)
         [
             InlineKeyboardButton("Karavali", callback_data="show_karavali"),
             InlineKeyboardButton("Con City", callback_data="show_con_city")
@@ -135,7 +133,6 @@ async def send_jananayagan_tamil(send_func):
     keyboard = [
         [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o")],
         [InlineKeyboardButton("Tamil 720p HD Quality", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")],
-        # ಕೆಳಗಡೆ 2 ಸಜೆಶನ್ ಬಟನ್‌ಗಳು ಮಾತ್ರ (Karavali & Con City)
         [
             InlineKeyboardButton("Karavali", callback_data="show_karavali"),
             InlineKeyboardButton("Con City", callback_data="show_con_city")
@@ -170,7 +167,6 @@ async def send_con_city(send_func):
             InlineKeyboardButton("2.3 GB", url="https://1024terabox.com/s/1HaWc9mnoSdbdz8rVtDlokQ"),
             InlineKeyboardButton("3.1 GB", url="https://1024terabox.com/s/1A9W0b-KDqiqCGmnsuqmMJA")
         ],
-        # ಕೆಳಗಡೆ 2 ಸಜೆಶನ್ ಬಟನ್‌ಗಳು ಮಾತ್ರ (Karavali & JanaNayagan)
         [
             InlineKeyboardButton("Karavali", callback_data="show_karavali"),
             InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan_select")
@@ -343,4 +339,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-        
+    
