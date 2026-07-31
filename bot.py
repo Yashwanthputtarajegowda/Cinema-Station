@@ -56,7 +56,7 @@ async def send_karavali(send_func):
         # 1. Trailer
         [InlineKeyboardButton("🎬 Watch Trailer", url="https://youtu.be/DxZ2RuvRrbs?si=CYvAeRd9jFpzgDxy")],
         
-        # 2. Quality Links (No Emojis - Text Only)
+        # 2. Quality Links (Text Only)
         [
             InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
             InlineKeyboardButton("480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
@@ -74,7 +74,7 @@ async def send_karavali(send_func):
             InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
         ],
         
-        # 4. Social Media Buttons with Emojis
+        # 4. Social Media Buttons
         *get_social_buttons()
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
@@ -97,13 +97,16 @@ async def send_jananayagan(send_func):
     photo_url = "https://t.me/gowdruvlogs/19"
     
     keyboard = [
-        # 1. Quality Links (No Emojis - Text Only)
+        # 1. Trailer
+        [InlineKeyboardButton("🎬 Watch Trailer", url="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o")],
+        
+        # 2. Quality Links (Text Only)
         [
             InlineKeyboardButton("Telugu 720p HD", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA"),
             InlineKeyboardButton("Tamil 720p HD", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")
         ],
         
-        # 2. Suggestions
+        # 3. Suggestions
         [
             InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali"),
             InlineKeyboardButton("🔥 Con City ➡️", callback_data="show_con_city")
@@ -112,7 +115,7 @@ async def send_jananayagan(send_func):
             InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
         ],
         
-        # 3. Social Media Buttons with Emojis
+        # 4. Social Media Buttons
         *get_social_buttons()
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
@@ -135,7 +138,10 @@ async def send_con_city(send_func):
     photo_url = "https://t.me/gowdruvlogs/12"
     
     keyboard = [
-        # 1. Quality Links (No Emojis - Text Only)
+        # 1. Trailer
+        [InlineKeyboardButton("🎬 Watch Trailer", url="https://youtu.be/wT2VV6bq6hU?si=NwGjmJY1ioyPHmHU")],
+        
+        # 2. Quality Links (Text Only)
         [
             InlineKeyboardButton("400 MB", url="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ"),
             InlineKeyboardButton("700 MB", url="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ")
@@ -149,7 +155,7 @@ async def send_con_city(send_func):
             InlineKeyboardButton("3.1 GB", url="https://1024terabox.com/s/1A9W0b-KDqiqCGmnsuqmMJA")
         ],
         
-        # 2. Suggestions
+        # 3. Suggestions
         [
             InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali"),
             InlineKeyboardButton("🔥 JanaNayagan ➡️", callback_data="show_jananayagan")
@@ -158,7 +164,7 @@ async def send_con_city(send_func):
             InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
         ],
         
-        # 3. Social Media Buttons with Emojis
+        # 4. Social Media Buttons
         *get_social_buttons()
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
