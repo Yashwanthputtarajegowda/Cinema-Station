@@ -28,6 +28,10 @@ async def send_karavali(send_func):
     photo_url = "https://t.me/gowdruvlogs/14"
     
     keyboard = [
+        # 🎬 Official Karavali Trailer Link
+        [
+            InlineKeyboardButton("🎬 Watch Trailer", url="https://youtu.be/DxZ2RuvRrbs?si=CYvAeRd9jFpzgDxy")
+        ],
         # Quality Links
         [
             InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
@@ -46,7 +50,12 @@ async def send_karavali(send_func):
         ]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    caption = "🎬 *Karavali Movie*\n\nPlease select your preferred quality to download:"
+    caption = (
+        "🎬 *Karavali Movie*\n"
+        "⭐ *IMDb Rating:* 8.5/10\n"
+        "🎭 *Genre:* Action / Drama\n\n"
+        "Please select your preferred quality to download:"
+    )
 
     try:
         await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
@@ -77,7 +86,12 @@ async def send_jananayagan(send_func):
         ]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    caption = "🎬 *JanaNayagan Movie*\n\nPlease select your preferred language quality:"
+    caption = (
+        "🎬 *JanaNayagan Movie*\n"
+        "⭐ *IMDb Rating:* 8.0/10\n"
+        "🎭 *Genre:* Action / Thriller\n\n"
+        "Please select your preferred language quality:"
+    )
 
     try:
         await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
@@ -114,7 +128,12 @@ async def send_con_city(send_func):
         ]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    caption = "🎬 *Con City Movie*\n\nPlease select your preferred file size to download:"
+    caption = (
+        "🎬 *Con City Movie*\n"
+        "⭐ *IMDb Rating:* 7.8/10\n"
+        "🎭 *Genre:* Crime / Thriller\n\n"
+        "Please select your preferred file size to download:"
+    )
 
     try:
         await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
