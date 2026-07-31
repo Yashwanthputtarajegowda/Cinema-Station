@@ -7,6 +7,9 @@ from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQu
 # 🔑 Cinema Station ಬಾಟ್‌ನ API Token
 TOKEN = '8921935217:AAESIj6KCCcIzmvdJWSeqNYTyEbeH3S44k4'
 
+# 👤 ನಿಮ್ಮ (Admin) Telegram ID
+ADMIN_ID = 8272078292  
+
 # 🌐 ಸೋಶಿಯಲ್ ಮೀಡಿಯಾ ಲಿಂಕ್‌ಗಳು
 YOUTUBE_LINK = "https://youtube.com/@gowdruvlogs2?si=VbKrOTlffI3Z-swa"
 INSTAGRAM_LINK = "https://www.instagram.com/gowdruvlogs?igsh=anlnY2d2N3V4YWQw"
@@ -31,7 +34,6 @@ def run_web_server():
 # ----------------------------------------------------
 def get_language_keyboard(movie_name=""):
     if not movie_name:
-        # ಸಾಮಾನ್ಯ ಭಾಷಾ ಪಟ್ಟಿ (General Menu)
         return [
             [
                 InlineKeyboardButton("Kannada", callback_data="lang_kannada"),
@@ -47,7 +49,6 @@ def get_language_keyboard(movie_name=""):
             ]
         ]
 
-    # ನಿರ್ದಿಷ್ಟ ಮೂವಿಗೆ ✔️ ಮತ್ತು ❌ ಎಮೋಜಿಗಳನ್ನು ಸೆಟ್ ಮಾಡುವುದು
     prefix = f"movielang_{movie_name}_"
     
     if movie_name == "karavali":
@@ -91,9 +92,23 @@ def get_social_buttons():
     ]
 
 # ----------------------------------------------------
-# 1. START COMMAND
+# 1. START COMMAND (WITH ADMIN ALERT)
 # ----------------------------------------------------
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    
+    # 🔔 ಹೊಸ ಯೂಸರ್ ಬಂದಾಗ Admin ಗೆ ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು
+    admin_text = (
+        f"🚨 *New User Joined Cinema Station Bot!*\n\n"
+        f"👤 *Name:* {user.full_name}\n"
+        f"🆔 *User ID:* `{user.id}`\n"
+        f"🌐 *Username:* @{user.username if user.username else 'N/A'}"
+    )
+    try:
+        await context.bot.send_message(chat_id=ADMIN_ID, text=admin_text, parse_mode="Markdown")
+    except Exception as e:
+        print(f"Failed to send admin notification: {e}")
+
     keyboard = [
         [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")],
         [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")]
@@ -105,7 +120,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ----------------------------------------------------
 # MOVIE FUNCTIONS
 # ----------------------------------------------------
-# 1. KARAVALI (Kannada Only)
+# 1. KARAVALI
 async def send_karavali(send_func):
     photo_url = "https://t.me/gowdruvlogs/14"
     keyboard = [
@@ -178,7 +193,7 @@ async def send_jananayagan_tamil(send_func):
     except Exception:
         await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
 
-# 4. CON CITY (Kannada Only)
+# 4. CON CITY
 async def send_con_city(send_func):
     photo_url = "https://t.me/gowdruvlogs/12"
     keyboard = [
@@ -232,7 +247,7 @@ async def show_language_movies(query, lang_code):
             [InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")]
         ]
         text = "*Available Tamil Movies:*"
-    else: # English, Hindi, etc.
+    else:
         keyboard = []
         text = "❌ *No file / Movie not uploaded yet for this language.*"
 
@@ -362,4 +377,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-                        
+        
