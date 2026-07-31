@@ -7,13 +7,13 @@ from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQu
 # 🔑 Cinema Station ಬಾಟ್‌ನ API Token
 TOKEN = '8921935217:AAESIj6KCCcIzmvdJWSeqNYTyEbeH3S44k4'
 
-# 👤 ನಿಮ್ಮ (Admin) Telegram ID (ಪ್ರೈವೇಟ್ ಮೆಸೇಜ್ ಕಳುಹಿಸಲು ಕೇವಲ ನಿಮಗೆ ಮಾತ್ರ ಅವಕಾಶವಿರಲು)
+# 👤 ನಿಮ್ಮ (Admin) Telegram ID
 ADMIN_ID = 8272078292
 
 # 📢 ನಿಮ್ಮ Private Log Channel ID
 LOG_CHANNEL_ID = -1004358952087
 
-# Dummy Web Server to keep Render Web Server happy
+# Dummy Web Server to keep Render Web Service happy
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -77,13 +77,11 @@ def get_language_keyboard(movie_name=""):
 async def send_to_user(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     
-    # ಕೇವಲ ನೀವೇ (Admin) ಈ ಕಮಾಂಡ್ ಬಳಸಲು ಸಾಧ್ಯವಾಗುವಂತೆ ಭದ್ರತೆ
     if user.id != ADMIN_ID:
         await update.message.reply_text("❌ You are not authorized to use this command.")
         return
 
     try:
-        # ಉದಾಹರಣೆ: /send 8272078292 Hello user
         args = context.args
         if len(args) < 2:
             await update.message.reply_text("⚠️ ಬಳಕೆಯ ವಿಧಾನ: `/send <User_ID> <Message>`", parse_mode="Markdown")
@@ -92,7 +90,7 @@ async def send_to_user(update: Update, context: ContextTypes.DEFAULT_TYPE):
         target_user_id = int(args[0])
         message_text = " ".join(args[1:])
 
-        # ನೇರವಾಗಿ ನಿರ್ದಿಷ್ಟ ಯೂಸರ್‌ಗೆ ಬಾಟ್ ಮೂಲಕ ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು
+        # ನೇರವಾಗಿ ಯೂಸರ್‌ಗೆ ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು
         await context.bot.send_message(
             chat_id=target_user_id,
             text=f"📩 *Message from Admin:*\n\n{message_text}",
@@ -104,7 +102,7 @@ async def send_to_user(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"❌ Failed to send message: {e}")
 
 # ----------------------------------------------------
-# 1. START COMMAND (SENDS TO LOG CHANNEL)
+# 1. START COMMAND
 # ----------------------------------------------------
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
@@ -384,7 +382,7 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
         keyboard = [
             [
                 InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu"),
-                InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_telugu") # Fixed
+                InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")
             ]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
@@ -402,8 +400,11 @@ def main():
     threading.Thread(target=run_web_server, daemon=True).start()
     
     app = Application.builder().token(TOKEN).build()
+    
+    # ⚠️ ಗಮನಿಸಿ: CommandHandler ಅನ್ನು MessageHandler ಗಿಂತ ಮೇಲ್ಭಾಗದಲ್ಲಿ ಇಡಬೇಕು!
     app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("send", send_to_user)) # 👈 ಹೊಸ ಕಮಾಂಡ್ ಹ್ಯಾಂಡ್ಲರ್ ಸೇರಿಸಲಾಗಿದೆ
+    app.add_handler(CommandHandler("send", send_to_user)) 
+    
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     app.add_handler(CallbackQueryHandler(handle_button_click))
     
@@ -412,3 +413,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+    
