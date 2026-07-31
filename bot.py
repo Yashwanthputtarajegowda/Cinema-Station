@@ -11,8 +11,10 @@ TOKEN = '8921935217:AAESIj6KCCcIzmvdJWSeqNYTyEbeH3S44k4'
 # 👤 ನಿಮ್ಮ (Admin) Telegram ID
 ADMIN_ID = 8272078292
 
-# 📢 ನಿಮ್ಮ Private Log Channel ID
-LOG_CHANNEL_ID = -1004358952087
+# 📢 3 ಪ್ರತ್ಯೇಕ LOG CHANNELS ID
+NEW_USER_CHANNEL = -1004338597379   # Channel 1: New Users Only
+USER_MSG_CHANNEL = -1004358952087   # Channel 2: User Message & Help (For Reply)
+BUTTON_ACT_CHANNEL = -1004310630779 # Channel 3: Button Activity Only
 
 # Dummy Web Server to keep Render Web Service happy
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
@@ -73,7 +75,7 @@ def get_language_keyboard(movie_name=""):
     ]
 
 # ----------------------------------------------------
-# 💬 CHANNEL REPLY HANDLER (ಚಾನಲ್‌ನಲ್ಲೇ ರಿಪ್ಲೈ ಮಾಡಿ ಯೂಸರ್‌ಗೆ ಕಳುಹಿಸುವುದು)
+# 💬 CHANNEL 2 REPLY HANDLER (Channel 2 ರಲ್ಲಷ್ಟೇ ರಿಪ್ಲೈ ಮಾಡುವುದು)
 # ----------------------------------------------------
 async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
     msg = update.channel_post or update.message
@@ -98,7 +100,7 @@ async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYP
             print(f"Failed to send reply to user {target_user_id}: {e}")
 
 # ----------------------------------------------------
-# 1. START COMMAND
+# 1. START COMMAND (SENDS TO CHANNEL 1)
 # ----------------------------------------------------
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
@@ -120,10 +122,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🌐 *App Language:* `{lang_code}`\n"
         f"⭐ *Telegram Premium:* {is_premium}"
     )
+    # 🟢 Channel 1 ಗೆ ಹೊಸ ಯೂಸರ್ ವಿವರ ಕಳುಹಿಸುವುದು
     try:
-        await context.bot.send_message(chat_id=LOG_CHANNEL_ID, text=log_text, parse_mode="Markdown")
+        await context.bot.send_message(chat_id=NEW_USER_CHANNEL, text=log_text, parse_mode="Markdown")
     except Exception as e:
-        print(f"Failed to send log to channel: {e}")
+        print(f"Failed to send log to Channel 1: {e}")
 
     keyboard = [
         [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")],
@@ -283,20 +286,21 @@ async def send_all_movies(send_func):
     await send_func(text="*Available Movies List:*\nClick on any movie below to view links.", parse_mode="Markdown", reply_markup=reply_markup)
 
 # ----------------------------------------------------
-# TEXT MESSAGES HANDLER
+# TEXT MESSAGES HANDLER (SENDS TO CHANNEL 2)
 # ----------------------------------------------------
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     text = update.message.text.lower()
     
+    # 💬 Channel 2 ಗೆ ಯೂಸರ್ ಟೈಪ್ ಮಾಡಿದ ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು
     try:
         await context.bot.send_message(
-            chat_id=LOG_CHANNEL_ID,
-            text=f"🔍 *User Search Activity!*\n👤 *User:* {user.full_name} (`{user.id}`)\n💬 *Typed:* `{update.message.text}`",
+            chat_id=USER_MSG_CHANNEL,
+            text=f"💬 *User Message / Search Activity!*\n👤 *User:* {user.full_name}\n🆔 *User ID:* `{user.id}`\n💬 *Typed:* `{update.message.text}`",
             parse_mode="Markdown"
         )
     except Exception as e:
-        print(f"Failed to log search activity: {e}")
+        print(f"Failed to log user message to Channel 2: {e}")
 
     movie_key = ""
     if 'karavali' in text:
@@ -313,7 +317,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Sorry, this movie is not available yet. Please use /start to view available options.")
 
 # ----------------------------------------------------
-# BUTTON CLICK HANDLER
+# BUTTON CLICK HANDLER (SENDS TO CHANNEL 3)
 # ----------------------------------------------------
 async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -322,14 +326,15 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
     
     data = query.data
     
+    # 📊 Channel 3 ಗೆ ಬಟನ್ ಕ್ಲಿಕ್ ಆಕ್ಟಿವಿಟಿ ಕಳುಹಿಸುವುದು
     try:
         await context.bot.send_message(
-            chat_id=LOG_CHANNEL_ID,
+            chat_id=BUTTON_ACT_CHANNEL,
             text=f"📊 *User Button Click Activity!*\n👤 *User:* {user.full_name} (`{user.id}`)\n🔘 *Clicked Action:* `{data}`",
             parse_mode="Markdown"
         )
     except Exception as e:
-        print(f"Failed to log button click: {e}")
+        print(f"Failed to log button click to Channel 3: {e}")
     
     if data == "open_language_menu":
         reply_markup = InlineKeyboardMarkup(get_language_keyboard())
@@ -399,8 +404,8 @@ def main():
     
     app.add_handler(CommandHandler("start", start))
     
-    # 📢 ಚಾನಲ್‌ನಲ್ಲಿ ನೀವು ಮಾಡುವ Replies ಹ್ಯಾಂಡಲ್ ಮಾಡಲು Handler
-    app.add_handler(MessageHandler(filters.Chat(LOG_CHANNEL_ID) & filters.REPLY, handle_channel_reply))
+    # 💬 Channel 2 ನಲ್ಲಿ ಕಳುಹಿಸುವ Replies ಹ್ಯಾಂಡಲ್ ಮಾಡಲು Handler
+    app.add_handler(MessageHandler(filters.Chat(USER_MSG_CHANNEL) & filters.REPLY, handle_channel_reply))
     
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     app.add_handler(CallbackQueryHandler(handle_button_click))
@@ -410,4 +415,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-        
+    
