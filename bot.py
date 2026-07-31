@@ -46,7 +46,7 @@ def get_language_keyboard(movie_name=""):
         ]
     ]
 
-# ಸೋಶಿಯಲ್ ಮೀಡಿಯಾ ಬಟನ್‌ಗಳು (ಎಮೋಜಿಗಳೊಂದಿಗೆ)
+# ಸೋಶಿಯಲ್ ಮೀಡಿಯಾ ಬಟನ್‌ಗಳು
 def get_social_buttons():
     return [
         [
@@ -77,6 +77,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ----------------------------------------------------
 # MOVIE FUNCTIONS
 # ----------------------------------------------------
+# 1. KARAVALI (Kannada Only)
 async def send_karavali(send_func):
     photo_url = "https://t.me/gowdruvlogs/14"
     keyboard = [
@@ -87,7 +88,7 @@ async def send_karavali(send_func):
         ],
         [InlineKeyboardButton("720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")],
         [
-            InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan"),
+            InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan_select"),
             InlineKeyboardButton("Con City", callback_data="show_con_city")
         ],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
@@ -103,14 +104,12 @@ async def send_karavali(send_func):
     except Exception:
         await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
 
-async def send_jananayagan(send_func):
+# 2. JANANAYAGAN - TELUGU
+async def send_jananayagan_telugu(send_func):
     photo_url = "https://t.me/gowdruvlogs/19"
     keyboard = [
         [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o")],
-        [
-            InlineKeyboardButton("Telugu 720p HD", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA"),
-            InlineKeyboardButton("Tamil 720p HD", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")
-        ],
+        [InlineKeyboardButton("Telugu 720p HD Quality", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA")],
         [
             InlineKeyboardButton("Karavali", callback_data="show_karavali"),
             InlineKeyboardButton("Con City", callback_data="show_con_city")
@@ -121,13 +120,37 @@ async def send_jananayagan(send_func):
         [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    caption = "*JanaNayagan Movie*\nIMDb Rating: 8.0/10\nLanguage: Telugu / Tamil\n\nSelect quality:"
+    caption = "*JanaNayagan Movie*\nIMDb Rating: 8.0/10\nLanguage: Telugu\n\nSelect quality:"
 
     try:
         await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
     except Exception:
         await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
 
+# 3. JANANAYAGAN - TAMIL
+async def send_jananayagan_tamil(send_func):
+    photo_url = "https://t.me/gowdruvlogs/19"
+    keyboard = [
+        [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o")],
+        [InlineKeyboardButton("Tamil 720p HD Quality", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")],
+        [
+            InlineKeyboardButton("Karavali", callback_data="show_karavali"),
+            InlineKeyboardButton("Con City", callback_data="show_con_city")
+        ],
+        [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
+        *get_social_buttons(),
+        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")],
+        [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
+    ]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+    caption = "*JanaNayagan Movie*\nIMDb Rating: 8.0/10\nLanguage: Tamil\n\nSelect quality:"
+
+    try:
+        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
+    except Exception:
+        await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
+
+# 4. CON CITY (Kannada / English)
 async def send_con_city(send_func):
     photo_url = "https://t.me/gowdruvlogs/12"
     keyboard = [
@@ -146,7 +169,7 @@ async def send_con_city(send_func):
         ],
         [
             InlineKeyboardButton("Karavali", callback_data="show_karavali"),
-            InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan")
+            InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan_select")
         ],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
         *get_social_buttons(),
@@ -162,7 +185,7 @@ async def send_con_city(send_func):
         await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
 
 # ----------------------------------------------------
-# LANGUAGE BASED MOVIE LISTS
+# LANGUAGE BASED MOVIE LISTS (Updated Rules)
 # ----------------------------------------------------
 async def show_language_movies(query, lang_code):
     if lang_code == "kannada":
@@ -173,12 +196,12 @@ async def show_language_movies(query, lang_code):
         text = "*Available Kannada Movies:*"
     elif lang_code == "telugu":
         keyboard = [
-            [InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan")]
+            [InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu")]
         ]
         text = "*Available Telugu Movies:*"
     elif lang_code == "tamil":
         keyboard = [
-            [InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan")]
+            [InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")]
         ]
         text = "*Available Tamil Movies:*"
     elif lang_code == "english":
@@ -186,9 +209,9 @@ async def show_language_movies(query, lang_code):
             [InlineKeyboardButton("Con City (English)", callback_data="show_con_city")]
         ]
         text = "*Available English Movies:*"
-    else: # Hindi
+    else: # Hindi & other empty languages
         keyboard = []
-        text = "Currently no movies available in this language. Please check back later!"
+        text = "❌ *No file / Movie not uploaded yet for this language.*"
 
     keyboard.append([InlineKeyboardButton("Choice Language", callback_data="open_language_menu")])
     reply_markup = InlineKeyboardMarkup(keyboard)
@@ -197,11 +220,14 @@ async def show_language_movies(query, lang_code):
 async def send_all_movies(send_func):
     keyboard = [
         [
-            InlineKeyboardButton("Karavali", callback_data="show_karavali"),
-            InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan")
+            InlineKeyboardButton("Karavali (Kannada)", callback_data="show_karavali")
         ],
         [
-            InlineKeyboardButton("Con City", callback_data="show_con_city")
+            InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu"),
+            InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")
+        ],
+        [
+            InlineKeyboardButton("Con City (Kannada / English)", callback_data="show_con_city")
         ],
         [
             InlineKeyboardButton("Choice Language", callback_data="open_language_menu")
@@ -254,13 +280,27 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
     elif data.startswith("movielang_"):
         parts = data.split("_")
         movie_key = parts[1]
+        selected_lang = parts[2]
         
         if movie_key == "karavali":
-            await send_karavali(query.message.reply_photo)
+            if selected_lang == "kannada":
+                await send_karavali(query.message.reply_photo)
+            else:
+                await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
+                
         elif movie_key == "jananayagan":
-            await send_jananayagan(query.message.reply_photo)
+            if selected_lang == "telugu":
+                await send_jananayagan_telugu(query.message.reply_photo)
+            elif selected_lang == "tamil":
+                await send_jananayagan_tamil(query.message.reply_photo)
+            else:
+                await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
+                
         elif movie_key == "concity":
-            await send_con_city(query.message.reply_photo)
+            if selected_lang in ["kannada", "english"]:
+                await send_con_city(query.message.reply_photo)
+            else:
+                await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
 
     elif data.startswith("lang_"):
         lang = data.split("_")[1]
@@ -268,8 +308,19 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
 
     elif data == "show_karavali":
         await send_karavali(query.message.reply_photo)
-    elif data == "show_jananayagan":
-        await send_jananayagan(query.message.reply_photo)
+    elif data == "show_jananayagan_select":
+        keyboard = [
+            [
+                InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu"),
+                InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")
+            ]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        await query.message.reply_text("Select JanaNayagan Language Version:", reply_markup=reply_markup)
+    elif data == "show_jananayagan_telugu":
+        await send_jananayagan_telugu(query.message.reply_photo)
+    elif data == "show_jananayagan_tamil":
+        await send_jananayagan_tamil(query.message.reply_photo)
     elif data == "show_con_city":
         await send_con_city(query.message.reply_photo)
     elif data == "show_all_movies":
