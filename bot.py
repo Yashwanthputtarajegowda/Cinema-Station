@@ -4,8 +4,8 @@ import threading
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
-# 🔑 ನಿಮ್ಮ ಹೊಸ ಬಾಟ್‌ನ API Token
-TOKEN = '8742280446:AAEpTfv2EguQx8VDVG2kWN7ZvJz9SDG3ihI'
+# 🔑 Cinema Station ಬಾಟ್‌ನ API Token
+TOKEN = '8921935217:AAESIj6KCCcIzmvdJWSeqNYTyEbeH3S44k4'
 
 # 🌐 ಸೋಶಿಯಲ್ ಮೀಡಿಯಾ ಲಿಂಕ್‌ಗಳು
 YOUTUBE_LINK = "https://youtube.com/@gowdruvlogs2?si=VbKrOTlffI3Z-swa"
@@ -71,7 +71,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    text = "Welcome to Movie Bot!\n\nPlease select an option below:"
+    text = "Welcome to Cinema Station Bot!\n\nPlease select an option below:"
     await update.message.reply_text(text, reply_markup=reply_markup)
 
 # ----------------------------------------------------
