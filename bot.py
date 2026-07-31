@@ -29,20 +29,20 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Welcome to Movie Bot! 🎬\nType any movie name to search")
 
 # ----------------------------------------------------
-# COMMON SOCIAL MEDIA BUTTONS FUNCTION
+# COMMON SOCIAL MEDIA BUTTONS FUNCTION (NO LOGOS, LAST POSITION)
 # ----------------------------------------------------
 def get_social_buttons():
     return [
         [
-            InlineKeyboardButton("🔴 YouTube", url=YOUTUBE_LINK),
-            InlineKeyboardButton("📸 Instagram", url=INSTAGRAM_LINK)
+            InlineKeyboardButton("YouTube", url=YOUTUBE_LINK),
+            InlineKeyboardButton("Instagram", url=INSTAGRAM_LINK)
         ],
         [
-            InlineKeyboardButton("🔵 Facebook", url=FACEBOOK_LINK),
-            InlineKeyboardButton("🧵 Threads", url=THREADS_LINK)
+            InlineKeyboardButton("Facebook", url=FACEBOOK_LINK),
+            InlineKeyboardButton("Threads", url=THREADS_LINK)
         ],
         [
-            InlineKeyboardButton("📢 Telegram Channel", url=TELEGRAM_LINK)
+            InlineKeyboardButton("Telegram Channel", url=TELEGRAM_LINK)
         ]
     ]
 
@@ -65,17 +65,17 @@ async def send_karavali(send_func):
             InlineKeyboardButton("📥 720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")
         ],
         
-        # 3. Social Media Buttons
-        *get_social_buttons(),
-        
-        # 4. Suggestions
+        # 3. Suggestions
         [
             InlineKeyboardButton("🔥 JanaNayagan ➡️", callback_data="show_jananayagan"),
             InlineKeyboardButton("🔥 Con City ➡️", callback_data="show_con_city")
         ],
         [
             InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
-        ]
+        ],
+        
+        # 4. Social Media Buttons (At the very last)
+        *get_social_buttons()
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     caption = (
@@ -97,23 +97,23 @@ async def send_jananayagan(send_func):
     photo_url = "https://t.me/gowdruvlogs/19"
     
     keyboard = [
-        # Quality Links
+        # 1. Quality Links
         [
             InlineKeyboardButton("📥 Telugu 720p HD", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA"),
             InlineKeyboardButton("📥 Tamil 720p HD", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")
         ],
         
-        # Social Media Buttons
-        *get_social_buttons(),
-        
-        # Suggestions
+        # 2. Suggestions
         [
             InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali"),
             InlineKeyboardButton("🔥 Con City ➡️", callback_data="show_con_city")
         ],
         [
             InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
-        ]
+        ],
+        
+        # 3. Social Media Buttons (At the very last)
+        *get_social_buttons()
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     caption = (
@@ -135,7 +135,7 @@ async def send_con_city(send_func):
     photo_url = "https://t.me/gowdruvlogs/12"
     
     keyboard = [
-        # Quality Links
+        # 1. Quality Links
         [
             InlineKeyboardButton("📥 400 MB", url="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ"),
             InlineKeyboardButton("📥 700 MB", url="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ")
@@ -149,17 +149,17 @@ async def send_con_city(send_func):
             InlineKeyboardButton("📥 3.1 GB", url="https://1024terabox.com/s/1A9W0b-KDqiqCGmnsuqmMJA")
         ],
         
-        # Social Media Buttons
-        *get_social_buttons(),
-        
-        # Suggestions
+        # 2. Suggestions
         [
             InlineKeyboardButton("🔥 Karavali ➡️", callback_data="show_karavali"),
             InlineKeyboardButton("🔥 JanaNayagan ➡️", callback_data="show_jananayagan")
         ],
         [
             InlineKeyboardButton("🎬 Watch All Movies ➡️", callback_data="show_all_movies")
-        ]
+        ],
+        
+        # 3. Social Media Buttons (At the very last)
+        *get_social_buttons()
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     caption = (
