@@ -10,13 +10,6 @@ TOKEN = '8921935217:AAESIj6KCCcIzmvdJWSeqNYTyEbeH3S44k4'
 # 👤 ನಿಮ್ಮ (Admin) Telegram ID
 ADMIN_ID = 8272078292  
 
-# 🌐 ಸೋಶಿಯಲ್ ಮೀಡಿಯಾ ಲಿಂಕ್‌ಗಳು
-YOUTUBE_LINK = "https://youtube.com/@gowdruvlogs2?si=VbKrOTlffI3Z-swa"
-INSTAGRAM_LINK = "https://www.instagram.com/gowdruvlogs?igsh=anlnY2d2N3V4YWQw"
-FACEBOOK_LINK = "https://www.facebook.com/share/1DFYPXuxbv/"
-THREADS_LINK = "https://www.threads.com/@gowdruvlogs"
-TELEGRAM_LINK = "https://t.me/gowdruvlogs"
-
 # Dummy Web Server to keep Render Web Service happy
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -75,34 +68,29 @@ def get_language_keyboard(movie_name=""):
         ]
     ]
 
-# ಸೋಶಿಯಲ್ ಮೀಡಿಯಾ ಬಟನ್‌ಗಳು
-def get_social_buttons():
-    return [
-        [
-            InlineKeyboardButton("🔴 YouTube", url=YOUTUBE_LINK),
-            InlineKeyboardButton("📸 Instagram", url=INSTAGRAM_LINK)
-        ],
-        [
-            InlineKeyboardButton("🔵 Facebook", url=FACEBOOK_LINK),
-            InlineKeyboardButton("🧵 Threads", url=THREADS_LINK)
-        ],
-        [
-            InlineKeyboardButton("📢 Telegram Channel", url=TELEGRAM_LINK)
-        ]
-    ]
-
 # ----------------------------------------------------
-# 1. START COMMAND (WITH ADMIN ALERT)
+# 1. START COMMAND (WITH DETAILED ADMIN ALERT)
 # ----------------------------------------------------
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     
-    # 🔔 ಹೊಸ ಯೂಸರ್ ಬಂದಾಗ Admin ಗೆ ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು
+    # 🔔 ಯೂಸರ್ ಬಗ್ಗೆ ಹೆಚ್ಚಿನ ವಿವರಗಳೊಂದಿಗೆ Admin ಗೆ ಕಳುಹಿಸುವ ನೋಟಿಫಿಕೇಶನ್
+    first_name = user.first_name if user.first_name else "N/A"
+    last_name = user.last_name if user.last_name else "N/A"
+    username = f"@{user.username}" if user.username else "N/A"
+    lang_code = user.language_code if user.language_code else "N/A"
+    is_premium = "Yes ⭐" if user.is_premium else "No"
+    profile_link = f"tg://user?id={user.id}"
+
     admin_text = (
         f"🚨 *New User Joined Cinema Station Bot!*\n\n"
-        f"👤 *Name:* {user.full_name}\n"
+        f"👤 *First Name:* {first_name}\n"
+        f"👤 *Last Name:* {last_name}\n"
         f"🆔 *User ID:* `{user.id}`\n"
-        f"🌐 *Username:* @{user.username if user.username else 'N/A'}"
+        f"🌐 *Username:* {username}\n"
+        f"🔗 *Profile Link:* [Click to Message]({profile_link})\n"
+        f"🌐 *App Language:* `{lang_code}`\n"
+        f"⭐ *Telegram Premium:* {is_premium}"
     )
     try:
         await context.bot.send_message(chat_id=ADMIN_ID, text=admin_text, parse_mode="Markdown")
@@ -135,7 +123,6 @@ async def send_karavali(send_func):
             InlineKeyboardButton("Con City", callback_data="show_con_city")
         ],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
-        *get_social_buttons(),
         [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_karavali")],
         [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
     ]
@@ -158,7 +145,6 @@ async def send_jananayagan_telugu(send_func):
             InlineKeyboardButton("Con City", callback_data="show_con_city")
         ],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
-        *get_social_buttons(),
         [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")],
         [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
     ]
@@ -181,7 +167,6 @@ async def send_jananayagan_tamil(send_func):
             InlineKeyboardButton("Con City", callback_data="show_con_city")
         ],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
-        *get_social_buttons(),
         [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")],
         [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
     ]
@@ -215,7 +200,6 @@ async def send_con_city(send_func):
             InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan_select")
         ],
         [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
-        *get_social_buttons(),
         [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_concity")],
         [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
     ]
@@ -377,4 +361,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-        
+    
