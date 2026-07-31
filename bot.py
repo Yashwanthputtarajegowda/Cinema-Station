@@ -19,7 +19,7 @@ def run_web_server():
     server.serve_forever()
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("ಹಲೋ! ಮೂವಿ ಹೆಸರು ಟೈಪ್ ಮಾಡಿ (ಉದಾಹರಣೆಗೆ: karavali, jananayagan).")
+    await update.message.reply_text("ಹಲೋ! ಮೂವಿ ಹೆಸರು ಟೈಪ್ ಮಾಡಿ (ಉದಾಹರಣೆಗೆ: karavali, jananayagan, con city).")
 
 # ----------------------------------------------------
 # 1. KARAVALI MOVIE FUNCTION
@@ -28,7 +28,6 @@ async def send_karavali(send_func):
     photo_url = "https://t.me/gowdruvlogs/14"
     
     keyboard = [
-        # Quality Links
         [
             InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"),
             InlineKeyboardButton("480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")
@@ -36,7 +35,6 @@ async def send_karavali(send_func):
         [
             InlineKeyboardButton("720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")
         ],
-        # 🌟 Suggestion Button for JanaNayagan
         [
             InlineKeyboardButton("🔥 JanaNayagan Movie ನೋಡಿ ➡️", callback_data="show_jananayagan")
         ]
@@ -56,20 +54,49 @@ async def send_jananayagan(send_func):
     photo_url = "https://t.me/gowdruvlogs/19"
     
     keyboard = [
-        # Quality Links
         [
             InlineKeyboardButton("Telugu 720p HD", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA")
         ],
         [
             InlineKeyboardButton("Tamil 720p HD", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")
         ],
-        # 🌟 Suggestion Button for Karavali
+        [
+            InlineKeyboardButton("🔥 Con City Movie ನೋಡಿ ➡️", callback_data="show_con_city")
+        ]
+    ]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+    caption = "🎬 *JanaNayagan Movie*\n\nನಿಮಗೆ ಬೇಕಾದ ಭಾಷೆಯ (Language) Quality ಬಟನ್ ಸೆಲೆಕ್ಟ್ ಮಾಡಿ:"
+
+    try:
+        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
+    except Exception:
+        await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
+
+# ----------------------------------------------------
+# 3. CON CITY MOVIE FUNCTION
+# ----------------------------------------------------
+async def send_con_city(send_func):
+    photo_url = "https://t.me/gowdruvlogs/12"
+    
+    keyboard = [
+        [
+            InlineKeyboardButton("400 MB", url="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ"),
+            InlineKeyboardButton("700 MB", url="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ")
+        ],
+        [
+            InlineKeyboardButton("1.1 GB", url="https://1024terabox.com/s/1SNDuRV3we-NtpdVNDK4IKQ"),
+            InlineKeyboardButton("1.6 GB", url="https://1024terabox.com/s/13FM9Zqz8EA5vgrlpwk29YA")
+        ],
+        [
+            InlineKeyboardButton("2.3 GB", url="https://1024terabox.com/s/1HaWc9mnoSdbdz8rVtDlokQ"),
+            InlineKeyboardButton("3.1 GB", url="https://1024terabox.com/s/1A9W0b-KDqiqCGmnsuqmMJA")
+        ],
         [
             InlineKeyboardButton("🔥 Karavali Movie ನೋಡಿ ➡️", callback_data="show_karavali")
         ]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    caption = "🎬 *JanaNayagan Movie*\n\nನಿಮಗೆ ಬೇಕಾದ ಭಾಷೆಯ (Language) Quality ಬಟನ್ ಸೆಲೆಕ್ಟ್ ಮಾಡಿ:"
+    caption = "🎬 *Con City Movie*\n\nದಯವಿಟ್ಟು ನಿಮ್ಮಿಷ್ಟದ Size Select ಮಾಡಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ:"
 
     try:
         await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
@@ -86,6 +113,8 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await send_karavali(update.message.reply_photo)
     elif 'jananayagan' in text or 'jana nayagan' in text:
         await send_jananayagan(update.message.reply_photo)
+    elif 'con city' in text or 'concity' in text or 'cool city' in text:
+        await send_con_city(update.message.reply_photo)
     else:
         await update.message.reply_text("ಸಾರಿ, ಈ ಮೂವಿ ಇನ್ನು ಸಿಕ್ಕಿಲ್ಲ.")
 
@@ -100,6 +129,8 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
         await send_karavali(query.message.reply_photo)
     elif query.data == "show_jananayagan":
         await send_jananayagan(query.message.reply_photo)
+    elif query.data == "show_con_city":
+        await send_con_city(query.message.reply_photo)
 
 def main():
     threading.Thread(target=run_web_server, daemon=True).start()
