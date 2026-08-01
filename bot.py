@@ -107,7 +107,7 @@ async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYP
             )
 
 # ----------------------------------------------------
-# 1. START COMMAND (SENDS TO CHANNEL 1)
+# 1. START COMMAND
 # ----------------------------------------------------
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
@@ -139,7 +139,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    text = "Welcome to Cinema Station Bot!\n\nPlease select an option below:"
+    text = "Welcome to Cinema Station Bot!\n\Please select an option below:"
     await update.message.reply_text(text, reply_markup=reply_markup)
 
 # ----------------------------------------------------
@@ -292,7 +292,7 @@ async def send_all_movies(send_func):
     await send_func(text="*Available Movies List:*\nClick on any movie below to view links.", parse_mode="Markdown", reply_markup=reply_markup)
 
 # ----------------------------------------------------
-# TEXT MESSAGES HANDLER (TYPOS & SHORTCUTS DETECTION)
+# TEXT MESSAGES HANDLER (WITH SPELLING CORRECTION NOTICE)
 # ----------------------------------------------------
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
@@ -309,23 +309,33 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         print(f"Failed to log user message to Channel 2: {e}")
 
     movie_key = ""
+    spelling_correction = ""
 
-    # 1. KARAVALI (Typos/Spelling Mistakes Detection)
-    karavali_keywords = ['karavali', 'karavale', 'karvali', 'karavli', 'karawali', 'karavally']
-    if any(k in text for k in karavali_keywords):
+    # 1. KARAVALI SPELLING CHECK
+    karavali_typos = ['karaval', 'karavale', 'karvali', 'karavli', 'karawali', 'karavally']
+    if text == 'karavali':
         movie_key = "karavali"
+    elif any(k in text for k in karavali_typos):
+        movie_key = "karavali"
+        spelling_correction = "⚠️ *Spelling Correction:* You typed incorrect spelling. Correct spelling is *Karavali*."
 
-    # 2. JANANAYAGAN (Typos/Spelling Mistakes Detection)
-    jananayagan_keywords = ['jananayagan', 'jana nayagan', 'jananagan', 'jananayam', 'jananayag', 'jana nayak']
-    if any(k in text for k in jananayagan_keywords):
+    # 2. JANANAYAGAN SPELLING CHECK
+    jananayagan_typos = ['jananagan', 'jananayam', 'jananayag', 'jana nayak']
+    if text in ['jananayagan', 'jana nayagan']:
         movie_key = "jananayagan"
+    elif any(k in text for k in jananayagan_typos):
+        movie_key = "jananayagan"
+        spelling_correction = "⚠️ *Spelling Correction:* You typed incorrect spelling. Correct spelling is *JanaNayagan*."
 
-    # 3. CON CITY (Typos/Spelling Mistakes Detection)
-    concity_keywords = ['con city', 'concity', 'cool city', 'kon city', 'con citi', 'conciti']
-    if any(k in text for k in concity_keywords):
+    # 3. CON CITY SPELLING CHECK
+    concity_typos = ['cool city', 'kon city', 'con citi', 'conciti']
+    if text in ['con city', 'concity']:
         movie_key = "concity"
+    elif any(k in text for k in concity_typos):
+        movie_key = "concity"
+        spelling_correction = "⚠️ *Spelling Correction:* You typed incorrect spelling. Correct spelling is *Con City*."
 
-    # 4. KGF PART 1 & 2 (Shortcuts/Typos like KDF, KKF, KFG Detection)
+    # 4. KGF PART 1 & 2
     kgf1_keywords = ['kgf 1', 'kgf1', 'kdf 1', 'kdf1', 'kfg 1', 'kfg1']
     kgf2_keywords = ['kgf 2', 'kgf2', 'kkf 2', 'kkf2', 'kfg 2', 'kfg2', 'kdf 2', 'kdf2']
 
@@ -336,8 +346,11 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("🎬 *KGF Chapter 2* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
         return
 
-    # ಫಲಿತಾಂಶ ಕಳುಹಿಸುವುದು
+    # ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು
     if movie_key:
+        if spelling_correction:
+            await update.message.reply_text(spelling_correction, parse_mode="Markdown")
+        
         reply_markup = InlineKeyboardMarkup(get_language_keyboard(movie_key))
         await update.message.reply_text("Select Language:", reply_markup=reply_markup)
     else:
@@ -424,18 +437,4 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
         await send_all_movies(query.message.reply_text)
 
 def main():
-    threading.Thread(target=run_web_server, daemon=True).start()
-    
-    app = Application.builder().token(TOKEN).build()
-    
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(MessageHandler(filters.Chat(USER_MSG_CHANNEL) & filters.REPLY, handle_channel_reply))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
-    app.add_handler(CallbackQueryHandler(handle_button_click))
-    
-    print("Bot starting...")
-    app.run_polling()
-
-if __name__ == '__main__':
-    main()
-    
+    threading.Thread(target=run_w
