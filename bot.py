@@ -1,5 +1,4 @@
 import os
-import threading
 import re
 from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
@@ -19,7 +18,7 @@ BUTTON_ACT_CHANNEL = -1004310630779 # Channel 3: Button Activity
 # WEB APP URL
 WEB_APP_URL = "https://my-telegram-bot-czk6.onrender.com"
 
-# --- FLASK WEB SERVER (NETFLIX STYLE MINI APP HTML) ---
+# --- FLASK WEB SERVER (NETFLIX STYLE) ---
 web_app = Flask(__name__)
 
 HTML_PAGE = """<!DOCTYPE html>
@@ -29,18 +28,17 @@ HTML_PAGE = """<!DOCTYPE html>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #141414; color: white; margin: 0; padding: 15px; }
+        body { font-family: Arial, sans-serif; background-color: #141414; color: white; margin: 0; padding: 15px; }
         .header { text-align: center; padding: 10px 0; }
-        .header h1 { color: #E50914; margin: 0; font-size: 24px; text-transform: uppercase; letter-spacing: 1px; }
+        .header h1 { color: #E50914; margin: 0; font-size: 24px; text-transform: uppercase; }
         .header p { color: #aaa; font-size: 13px; margin-top: 5px; }
-        .movie-card { background: #1f1f1f; border-radius: 12px; overflow: hidden; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); border: 1px solid #333; }
-        .poster { width: 100%; height: 200px; object-fit: cover; }
+        .movie-card { background: #1f1f1f; border-radius: 12px; overflow: hidden; margin-bottom: 20px; border: 1px solid #333; }
         .details { padding: 15px; text-align: left; }
         .title { font-size: 18px; font-weight: bold; color: #fff; margin-bottom: 5px; }
         .meta { font-size: 12px; color: #aaa; margin-bottom: 12px; display: flex; justify-content: space-between; }
         .rating { color: #f3ce13; font-weight: bold; }
-        .btn-container { display: flex; gap: 10px; flex-wrap: wrap; }
-        .btn { flex: 1; min-width: 120px; background-color: #E50914; color: white; border: none; padding: 10px; font-size: 13px; font-weight: bold; border-radius: 6px; text-align: center; text-decoration: none; display: block; box-sizing: border-box; }
+        .btn-container { display: flex; gap: 10px; }
+        .btn { flex: 1; background-color: #E50914; color: white; border: none; padding: 10px; font-size: 13px; font-weight: bold; border-radius: 6px; text-align: center; text-decoration: none; display: block; }
         .btn-trailer { background-color: #333; }
     </style>
 </head>
@@ -52,7 +50,6 @@ HTML_PAGE = """<!DOCTYPE html>
 
     <!-- Karavali -->
     <div class="movie-card">
-        <img class="poster" src="https://t.me/gowdruvlogs/14" alt="Karavali">
         <div class="details">
             <div class="title">🌊 Karavali (2026)</div>
             <div class="meta">
@@ -68,7 +65,6 @@ HTML_PAGE = """<!DOCTYPE html>
 
     <!-- JanaNayagan -->
     <div class="movie-card">
-        <img class="poster" src="https://t.me/gowdruvlogs/19" alt="JanaNayagan">
         <div class="details">
             <div class="title">🔥 JanaNayagan (2026)</div>
             <div class="meta">
@@ -84,7 +80,6 @@ HTML_PAGE = """<!DOCTYPE html>
 
     <!-- Con City -->
     <div class="movie-card">
-        <img class="poster" src="https://t.me/gowdruvlogs/12" alt="Con City">
         <div class="details">
             <div class="title">🌃 Con City (2026)</div>
             <div class="meta">
@@ -103,10 +98,6 @@ HTML_PAGE = """<!DOCTYPE html>
 @web_app.route('/')
 def home():
     return HTML_PAGE, 200
-
-def run_flask():
-    port = int(os.environ.get("PORT", 10000))
-    web_app.run(host='0.0.0.0', port=port)
 
 # --- KEYBOARD SETUP ---
 def get_language_keyboard(movie_name=""):
@@ -385,4 +376,15 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
     elif data.startswith("change_movie_lang_"):
         movie_key = data.replace("change_movie_lang_", "")
         reply_markup = InlineKeyboardMarkup(get_language_keyboard(movie_key))
-        await query.message.reply_te
+        await query.message.reply_text("Select Language:", reply_markup=reply_markup)
+    elif data.startswith("movielang_"):
+        parts = data.split("_")
+        movie_key, selected_lang = parts[1], parts[2]
+        if movie_key == "karavali":
+            if selected_lang == "kannada":
+                await send_karavali(query.message.reply_photo)
+            else:
+                await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
+        elif movie_key == "jananayagan":
+            if selected_lang in ["telugu", "tamil"]:
+                if selected_lang =
