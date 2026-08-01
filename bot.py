@@ -4,13 +4,13 @@ from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
-# 🔑 API Token
+# API Token
 TOKEN = '8921935217:AAESIj6KCCcIzmvdJWSeqNYTyEbeH3S44k4'
 
-# 👤 Admin ID
+# Admin ID
 ADMIN_ID = 8272078292
 
-# 📢 3 Log Channels
+# 3 Log Channels
 NEW_USER_CHANNEL = -1004338597379   # Channel 1: New Users
 USER_MSG_CHANNEL = -1004358952087   # Channel 2: User Messages (For Reply)
 BUTTON_ACT_CHANNEL = -1004310630779 # Channel 3: Button Activity
@@ -18,7 +18,7 @@ BUTTON_ACT_CHANNEL = -1004310630779 # Channel 3: Button Activity
 # WEB APP URL
 WEB_APP_URL = "https://my-telegram-bot-czk6.onrender.com"
 
-# --- FLASK WEB SERVER (NETFLIX STYLE) ---
+# FLASK WEB SERVER
 web_app = Flask(__name__)
 
 HTML_PAGE = """<!DOCTYPE html>
@@ -48,7 +48,6 @@ HTML_PAGE = """<!DOCTYPE html>
         <p>Select your movie and watch / download instantly!</p>
     </div>
 
-    <!-- Karavali -->
     <div class="movie-card">
         <div class="details">
             <div class="title">🌊 Karavali (2026)</div>
@@ -63,7 +62,6 @@ HTML_PAGE = """<!DOCTYPE html>
         </div>
     </div>
 
-    <!-- JanaNayagan -->
     <div class="movie-card">
         <div class="details">
             <div class="title">🔥 JanaNayagan (2026)</div>
@@ -78,7 +76,6 @@ HTML_PAGE = """<!DOCTYPE html>
         </div>
     </div>
 
-    <!-- Con City -->
     <div class="movie-card">
         <div class="details">
             <div class="title">🌃 Con City (2026)</div>
@@ -99,7 +96,6 @@ HTML_PAGE = """<!DOCTYPE html>
 def home():
     return HTML_PAGE, 200
 
-# --- KEYBOARD SETUP ---
 def get_language_keyboard(movie_name=""):
     if not movie_name:
         return [
@@ -124,7 +120,6 @@ def get_language_keyboard(movie_name=""):
         [InlineKeyboardButton(en, callback_data=f"{prefix}english"), InlineKeyboardButton("All Movies", callback_data="show_all_movies")]
     ]
 
-# --- CHANNEL REPLY HANDLER ---
 async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
     msg = update.channel_post or update.message
     if not msg or not msg.reply_to_message:
@@ -153,7 +148,6 @@ async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYP
                 parse_mode="Markdown"
             )
 
-# --- START COMMAND ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     first_name = user.first_name if user.first_name else "N/A"
@@ -186,7 +180,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     reply_markup = InlineKeyboardMarkup(keyboard)
     await update.message.reply_text("Welcome to Cinema Station Bot!\n\nPlease select an option below:", reply_markup=reply_markup)
 
-# --- MOVIE FUNCTIONS ---
 async def send_karavali(send_func):
     photo_url = "https://t.me/gowdruvlogs/14"
     keyboard = [
@@ -286,7 +279,6 @@ async def send_all_movies(send_func):
     reply_markup = InlineKeyboardMarkup(keyboard)
     await send_func(text="*Available Movies List:*\nClick on any movie below to view links.", parse_mode="Markdown", reply_markup=reply_markup)
 
-# --- TEXT HANDLER ---
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     text = update.message.text.lower().strip()
@@ -352,7 +344,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         await update.message.reply_text("Sorry, this movie is not available yet. Please use /start to view available options.")
 
-# --- BUTTON CLICK HANDLER ---
 async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     user = update.effective_user
@@ -386,5 +377,10 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
             else:
                 await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
         elif movie_key == "jananayagan":
-            if selected_lang in ["telugu", "tamil"]:
-                if selected_lang =
+            if selected_lang == "telugu" or selected_lang == "tamil":
+                if selected_lang == "telugu":
+                    await send_jananayagan_telugu(query.message.reply_photo)
+                else:
+                    await send_jananayagan_tamil(query.message.reply_photo)
+            else:
+                await query.message.reply
