@@ -139,7 +139,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    text = "Welcome to Cinema Station Bot!\n\Please select an option below:"
+    text = "Welcome to Cinema Station Bot!\n\nPlease select an option below:"
     await update.message.reply_text(text, reply_markup=reply_markup)
 
 # ----------------------------------------------------
@@ -292,7 +292,7 @@ async def send_all_movies(send_func):
     await send_func(text="*Available Movies List:*\nClick on any movie below to view links.", parse_mode="Markdown", reply_markup=reply_markup)
 
 # ----------------------------------------------------
-# TEXT MESSAGES HANDLER (WITH SPELLING CORRECTION NOTICE)
+# TEXT MESSAGES HANDLER
 # ----------------------------------------------------
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
@@ -346,7 +346,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("🎬 *KGF Chapter 2* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
         return
 
-    # ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು
     if movie_key:
         if spelling_correction:
             await update.message.reply_text(spelling_correction, parse_mode="Markdown")
@@ -437,4 +436,6 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
         await send_all_movies(query.message.reply_text)
 
 def main():
-    threading.Thread(target=run_w
+    threading.Thread(target=run_web_server, daemon=True).start()
+    
+    app = Application
