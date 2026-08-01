@@ -32,7 +32,6 @@ HTML_PAGE = """<!DOCTYPE html>
         body { font-family: Arial, sans-serif; background-color: #121212; color: white; text-align: center; padding: 20px; }
         h1 { color: #e50914; }
         .card { background: #1f1f1f; padding: 15px; margin: 15px 0; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
-        button { background-color: #e50914; color: white; border: none; padding: 10px 20px; font-size: 16px; border-radius: 5px; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -269,7 +268,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     movie_key = ""
     spelling_correction = ""
 
-    karavali_typos = ['karaval', 'karavale', 'karvali', 'karavli', 'karawali', 'karavally']
+    karavali_typos = ['karaval', 'karavale', 'karvali', 'karavli', 'karawali', 'karavally', 'karavalu']
     if text == 'karavali':
         movie_key = "karavali"
     elif any(k in text for k in karavali_typos):
@@ -394,3 +393,5 @@ def main():
     app.run_polling()
 
 if __name__ == '__main__':
+    main()
+    
