@@ -238,8 +238,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         movie_key = "karavali"
         spelling_correction = (
             "⚠️ *Spelling Correction Notice:*\n"
-            "ನೀವು ತಪ್ಪಾದ ಸ್ಪೆಲ್ಲಿಂಗ್ ಟೈಪ್ ಮಾಡಿದ್ದೀರಿ. ಆದರೆ ನಾವು ಅದನ್ನು ಗುರುತಿಸಿ, "
-            "ನಿಮಗೆ ಸರಿಯಾದ ಸಿನಿಮಾದ ಫೈಲ್ ನೀಡಿದ್ದೇವೆ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ನಿಮ್ಮ Language ಆಯ್ಕೆ ಮಾಡಿ! 👇"
+            "You typed an incorrect spelling. However, we have recognized it and provided the correct movie file below. Please select your Language! 👇"
         )
 
     jananayagan_typos = ['jananagan', 'jananayam', 'jananayag', 'jana nayak']
@@ -249,8 +248,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         movie_key = "jananayagan"
         spelling_correction = (
             "⚠️ *Spelling Correction Notice:*\n"
-            "ನೀವು ತಪ್ಪಾದ ಸ್ಪೆಲ್ಲಿಂಗ್ ಟೈಪ್ ಮಾಡಿದ್ದೀರಿ. ಆದರೆ ನಾವು ಅದನ್ನು ಗುರುತಿಸಿ, "
-            "ನಿಮಗೆ ಸರಿಯಾದ ಸಿನಿಮಾದ ಫೈಲ್ ನೀಡಿದ್ದೇವೆ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ನಿಮ್ಮ Language ಆಯ್ಕೆ ಮಾಡಿ! 👇"
+            "You typed an incorrect spelling. However, we have recognized it and provided the correct movie file below. Please select your Language! 👇"
         )
 
     concity_typos = ['cool city', 'kon city', 'con citi', 'conciti']
@@ -260,18 +258,17 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         movie_key = "concity"
         spelling_correction = (
             "⚠️ *Spelling Correction Notice:*\n"
-            "ನೀವು ತಪ್ಪಾದ ಸ್ಪೆಲ್ಲಿಂಗ್ ಟೈಪ್ ಮಾಡಿದ್ದೀರಿ. ಆದರೆ ನಾವು ಅದನ್ನು ಗುರುತಿಸಿ, "
-            "ನಿಮಗೆ ಸರಿಯಾದ ಸಿನಿಮಾದ ಫೈಲ್ ನೀಡಿದ್ದೇವೆ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ನಿಮ್ಮ Language ಆಯ್ಕೆ ಮಾಡಿ! 👇"
+            "You typed an incorrect spelling. However, we have recognized it and provided the correct movie file below. Please select your Language! 👇"
         )
 
     kgf1_keywords = ['kgf 1', 'kgf1', 'kdf 1', 'kdf1', 'kfg 1', 'kfg1']
     kgf2_keywords = ['kgf 2', 'kgf2', 'kkf 2', 'kkf2', 'kfg 2', 'kfg2', 'kdf 2', 'kdf2']
 
     if any(k in text for k in kgf1_keywords):
-        await update.message.reply_text("🎬 *KGF Chapter 1* ಉಪ್ಲೋಡ್ ಆಗುತ್ತಿದೆ! ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.", parse_mode="Markdown")
+        await update.message.reply_text("🎬 *KGF Chapter 1* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
         return
     elif any(k in text for k in kgf2_keywords):
-        await update.message.reply_text("🎬 *KGF Chapter 2* ಉಪ್ಲೋಡ್ ಆಗುತ್ತಿದೆ! ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.", parse_mode="Markdown")
+        await update.message.reply_text("🎬 *KGF Chapter 2* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
         return
 
     if movie_key:
@@ -334,7 +331,7 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
     elif data == "show_karavali":
         await send_karavali(query.message.reply_photo)
     elif data == "show_jananayagan_select":
-        keyboard = [[InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu"), InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_telugu")]]
+        keyboard = [[InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu"), InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")]]
         reply_markup = InlineKeyboardMarkup(keyboard)
         await query.message.reply_text("Select JanaNayagan Language Version:", reply_markup=reply_markup)
     elif data == "show_jananayagan_telugu":
@@ -360,4 +357,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-    
+        
