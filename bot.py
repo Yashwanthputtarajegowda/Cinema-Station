@@ -2,7 +2,7 @@ import os
 import threading
 import re
 from flask import Flask
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
 # 🔑 API Token
@@ -16,12 +16,53 @@ NEW_USER_CHANNEL = -1004338597379   # Channel 1: New Users
 USER_MSG_CHANNEL = -1004358952087   # Channel 2: User Messages (For Reply)
 BUTTON_ACT_CHANNEL = -1004310630779 # Channel 3: Button Activity
 
-# --- FLASK WEB SERVER FOR RENDER HEALTH CHECK ---
+# WEB APP URL (Render URL)
+WEB_APP_URL = "https://my-telegram-bot-czk6.onrender.com"
+
+# --- FLASK WEB SERVER FOR RENDER HEALTH CHECK & MINI APP HTML ---
 web_app = Flask(__name__)
 
 @web_app.route('/')
-def health_check():
-    return "Bot is running live!", 200
+def home():
+    # Mini App ಗಾಗಿ ಒಂದು ಸುಂದರವಾದ HTML ವೆಬ್ ಪೇಜ್
+    return """
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Cinema Station App</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <script src="https://telegram.org/js/telegram-web-app.js"></script>
+        <style>
+            body { font-family: Arial, sans-serif; background-color: #121212; color: white; text-align: center; padding: 20px; }
+            h1 { color: #e50914; }
+            .card { background: #1f1f1f; padding: 15px; margin: 15px 0; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+            button { background-color: #e50914; color: white; border: none; padding: 10px 20px; font-size: 16px; border-radius: 5px; cursor: pointer; }
+        </style>
+    </head>
+    <body>
+        <h1>🎬 Cinema Station Mini App</h1>
+        <p>Welcome to the ultimate movie store!</p>
+        
+        <div class="card">
+            <h3>🌊 Karavali (Kannada)</h3>
+            <p>IMDb: 8.5/10</p>
+            <button onclick="Telegram.WebApp.sendData('movie_karavali')">Get Movie</button>
+        </div>
+
+        <div class="card">
+            <h3>🔥 JanaNayagan (Telugu/Tamil)</h3>
+            <p>IMDb: 8.0/10</p>
+            <button onclick="Telegram.WebApp.sendData('movie_jananayagan')">Get Movie</button>
+        </div>
+
+        <div class="card">
+            <h3>🌃 Con City (Kannada Dubbed)</h3>
+            <p>IMDb: 7.8/10</p>
+            <button onclick="Telegram.WebApp.sendData('movie_concity')">Get Movie</button>
+        </div>
+    </body>
+    </html>
+    """, 200
 
 def run_flask():
     port = int(os.environ.get("PORT", 10000))
@@ -107,6 +148,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         print(f"Failed to send log: {e}")
 
     keyboard = [
+        [InlineKeyboardButton("📱 Open Cinema Mini App", web_app=WebAppInfo(url=WEB_APP_URL))],
         [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")],
         [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")]
     ]
@@ -344,17 +386,4 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
         await send_all_movies(query.message.reply_text)
 
 def main():
-    threading.Thread(target=run_flask, daemon=True).start()
-
-    app = Application.builder().token(TOKEN).build()
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(MessageHandler(filters.Chat(USER_MSG_CHANNEL) & filters.REPLY, handle_channel_reply))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
-    app.add_handler(CallbackQueryHandler(handle_button_click))
-
-    print("Bot is polling...")
-    app.run_polling()
-
-if __name__ == '__main__':
-    main()
-        
+    t
