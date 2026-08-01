@@ -82,7 +82,8 @@ HTML_PAGE = """<!DOCTYPE html>
 
     <!-- Karavali -->
     <div class="movie-card" data-category="Kannada" data-title="Karavali">
-        <img src="https://fakeimg.pl/600x300/1f1f1f/E50914/?text=KARAVALI&font=bebas" class="poster" alt="Karavali">
+        <!-- ನೀವು ಕೊಟ್ಟಿರುವ ಹೊಸ ಪೋಸ್ಟರ್ ಲಿಂಕ್ ಇಲ್ಲಿದೆ -->
+        <img src="https://i.postimg.cc/8cw83tgv/MV5BMz-Y3ZTIw-Yjgt-Mm-Q0Ni00Zj-A1LWFm-Nz-Mt-YTY0OGIy-Mzg5NGJh-Xk-Ey-Xk-Fqc-Gc-V1.jpg" class="poster" alt="Karavali">
         <div class="details">
             <div class="title">🌊 Karavali (2026)</div>
             <div class="meta">
