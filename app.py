@@ -19,7 +19,7 @@ BUTTON_ACT_CHANNEL = -1004310630779
 # WEB APP URL
 WEB_APP_URL = "https://my-telegram-bot-czk6.onrender.com"
 
-# --- FLASK WEB SERVER (Render Port ಕನೆಕ್ಟ್ ಮಾಡಲು) ---
+# --- FLASK WEB SERVER (For Mini App) ---
 web_app = Flask(__name__)
 
 HTML_PAGE = """<!DOCTYPE html>
@@ -29,18 +29,39 @@ HTML_PAGE = """<!DOCTYPE html>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #141414; color: white; margin: 0; padding: 15px; }
+        body { font-family: Arial, sans-serif; background-color: #141414; color: white; margin: 0; padding: 15px; padding-bottom: 50px; }
         .header { text-align: center; padding: 10px 0; }
         .header h1 { color: #E50914; margin: 0; font-size: 24px; text-transform: uppercase; }
         .header p { color: #aaa; font-size: 13px; margin-top: 5px; }
-        .movie-card { background: #1f1f1f; border-radius: 12px; overflow: hidden; margin-bottom: 20px; border: 1px solid #333; }
+
+        /* Search & Tabs */
+        .search-box { width: 100%; padding: 12px; border-radius: 8px; border: none; background: #333; color: white; margin-bottom: 15px; box-sizing: border-box; font-size: 14px;}
+        .search-box:focus { outline: 1px solid #E50914; }
+        .tabs { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 5px; }
+        .tab-btn { background: #222; color: white; border: 1px solid #444; padding: 8px 15px; border-radius: 20px; cursor: pointer; white-space: nowrap; font-size: 13px;}
+        .tab-btn.active { background: #E50914; border-color: #E50914; font-weight: bold; }
+
+        /* Movie Cards */
+        .movie-card { background: #1f1f1f; border-radius: 12px; overflow: hidden; margin-bottom: 20px; border: 1px solid #333; display: flex; flex-direction: column; }
+        .poster { width: 100%; height: 200px; object-fit: cover; }
         .details { padding: 15px; text-align: left; }
         .title { font-size: 18px; font-weight: bold; color: #fff; margin-bottom: 5px; }
-        .meta { font-size: 12px; color: #aaa; margin-bottom: 12px; display: flex; justify-content: space-between; }
+        .meta { font-size: 12px; color: #aaa; margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .synopsis { font-size: 12px; color: #888; margin-bottom: 12px; line-height: 1.4; }
         .rating { color: #f3ce13; font-weight: bold; }
+
+        /* Buttons */
         .btn-container { display: flex; gap: 10px; }
-        .btn { flex: 1; background-color: #E50914; color: white; border: none; padding: 10px; font-size: 13px; font-weight: bold; border-radius: 6px; text-align: center; text-decoration: none; display: block; }
+        .btn { flex: 1; background-color: #E50914; color: white; border: none; padding: 10px; font-size: 13px; font-weight: bold; border-radius: 6px; text-align: center; text-decoration: none; cursor: pointer; }
         .btn-trailer { background-color: #333; }
+
+        /* Modal (Popup) */
+        .modal { display: none; position: fixed; z-index: 10; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.8); align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-content { background-color: #1f1f1f; padding: 20px; border-radius: 12px; width: 85%; max-width: 400px; border: 1px solid #333; }
+        .modal-header { font-size: 18px; font-weight: bold; margin-bottom: 15px; color: white; text-align: center; }
+        .quality-btn { display: block; width: 100%; background: #333; color: white; padding: 12px; margin-bottom: 10px; border-radius: 6px; text-align: center; text-decoration: none; font-weight: bold; font-size: 14px; }
+        .quality-btn:hover { background: #E50914; }
+        .close-btn { background: transparent; color: #aaa; border: 1px solid #aaa; padding: 10px; width: 100%; border-radius: 6px; margin-top: 5px; cursor: pointer; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -49,47 +70,134 @@ HTML_PAGE = """<!DOCTYPE html>
         <p>Select your movie and watch / download instantly!</p>
     </div>
 
-    <div class="movie-card">
+    <!-- Search Bar -->
+    <input type="text" id="searchInput" class="search-box" placeholder="🔍 Search for movies..." onkeyup="filterMovies()">
+
+    <!-- Category Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="filterCategory('All', this)">All Movies</button>
+        <button class="tab-btn" onclick="filterCategory('Kannada', this)">Kannada</button>
+        <button class="tab-btn" onclick="filterCategory('Telugu', this)">Telugu / Tamil</button>
+    </div>
+
+    <!-- Karavali -->
+    <div class="movie-card" data-category="Kannada" data-title="Karavali">
+        <img src="https://fakeimg.pl/600x300/1f1f1f/E50914/?text=KARAVALI&font=bebas" class="poster" alt="Karavali">
         <div class="details">
             <div class="title">🌊 Karavali (2026)</div>
             <div class="meta">
-                <span>Kannada</span>
+                <span>Kannada • Action/Drama • 2h 15m</span>
                 <span class="rating">⭐ 8.5/10</span>
             </div>
+            <div class="synopsis">An intense coastal drama unfolding in the heart of Karnataka.</div>
             <div class="btn-container">
                 <a class="btn btn-trailer" href="https://youtu.be/DxZ2RuvRrbs?si=CYvAeRd9jFpzgDxy" target="_blank">Trailer</a>
-                <a class="btn" href="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ" target="_blank">Get Movie</a>
+                <button class="btn" onclick="openModal('karavali')">Get Movie</button>
             </div>
         </div>
     </div>
 
-    <div class="movie-card">
+    <!-- JanaNayagan -->
+    <div class="movie-card" data-category="Telugu" data-title="JanaNayagan">
+        <img src="https://fakeimg.pl/600x300/1f1f1f/E50914/?text=JANANAYAGAN&font=bebas" class="poster" alt="JanaNayagan">
         <div class="details">
             <div class="title">🔥 JanaNayagan (2026)</div>
             <div class="meta">
-                <span>Telugu / Tamil</span>
+                <span>Telugu/Tamil • Thriller • 2h 20m</span>
                 <span class="rating">⭐ 8.0/10</span>
             </div>
+            <div class="synopsis">A gripping political thriller that changes the course of a state.</div>
             <div class="btn-container">
                 <a class="btn btn-trailer" href="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o" target="_blank">Trailer</a>
-                <a class="btn" href="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA" target="_blank">Get Movie</a>
+                <button class="btn" onclick="openModal('jananayagan')">Get Movie</button>
             </div>
         </div>
     </div>
 
-    <div class="movie-card">
+    <!-- Con City -->
+    <div class="movie-card" data-category="Kannada" data-title="Con City">
+        <img src="https://fakeimg.pl/600x300/1f1f1f/E50914/?text=CON+CITY&font=bebas" class="poster" alt="Con City">
         <div class="details">
             <div class="title">🌃 Con City (2026)</div>
             <div class="meta">
-                <span>Kannada Dubbed</span>
+                <span>Kannada Dubbed • Crime/Action • 2h 10m</span>
                 <span class="rating">⭐ 7.8/10</span>
             </div>
+            <div class="synopsis">Welcome to the city where deception is the only rule of survival.</div>
             <div class="btn-container">
                 <a class="btn btn-trailer" href="https://youtu.be/wT2VV6bq6hU?si=NwGjmJY1ioyPHmHU" target="_blank">Trailer</a>
-                <a class="btn" href="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ" target="_blank">Get Movie</a>
+                <button class="btn" onclick="openModal('concity')">Get Movie</button>
             </div>
         </div>
     </div>
+
+    <!-- Quality Selection Popup Modal -->
+    <div id="qualityModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalTitle">Select Download Quality</div>
+            <div id="modalLinks"></div>
+            <button class="close-btn" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // Store quality links for each movie
+        const movieLinks = {
+            karavali: `
+                <a class="quality-btn" href="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA" target="_blank">📺 360p Quality</a>
+                <a class="quality-btn" href="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw" target="_blank">📺 480p Quality</a>
+                <a class="quality-btn" href="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ" target="_blank">🔥 720p HD Quality</a>
+            `,
+            jananayagan: `
+                <a class="quality-btn" href="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA" target="_blank">🔥 Telugu 720p HD</a>
+                <a class="quality-btn" href="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng" target="_blank">🔥 Tamil 720p HD</a>
+            `,
+            concity: `
+                <a class="quality-btn" href="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ" target="_blank">📺 400 MB</a>
+                <a class="quality-btn" href="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ" target="_blank">📺 700 MB</a>
+                <a class="quality-btn" href="https://1024terabox.com/s/1SNDuRV3we-NtpdVNDK4IKQ" target="_blank">🔥 1.1 GB</a>
+                <a class="quality-btn" href="https://1024terabox.com/s/13FM9Zqz8EA5vgrlpwk29YA" target="_blank">🔥 1.6 GB</a>
+                <a class="quality-btn" href="https://1024terabox.com/s/1HaWc9mnoSdbdz8rVtDlokQ" target="_blank">💎 2.3 GB (Ultra)</a>
+            `
+        };
+
+        // Search Logic
+        function filterMovies() {
+            let input = document.getElementById('searchInput').value.toLowerCase();
+            let cards = document.getElementsByClassName('movie-card');
+            for (let i = 0; i < cards.length; i++) {
+                let title = cards[i].getAttribute('data-title').toLowerCase();
+                cards[i].style.display = title.includes(input) ? "flex" : "none";
+            }
+        }
+
+        // Tab Filter Logic
+        function filterCategory(category, btn) {
+            let tabs = document.getElementsByClassName('tab-btn');
+            for (let i = 0; i < tabs.length; i++) { tabs[i].classList.remove('active'); }
+            btn.classList.add('active');
+
+            let cards = document.getElementsByClassName('movie-card');
+            for (let i = 0; i < cards.length; i++) {
+                let cardCat = cards[i].getAttribute('data-category');
+                if (category === 'All' || cardCat === category) {
+                    cards[i].style.display = "flex";
+                } else {
+                    cards[i].style.display = "none";
+                }
+            }
+            document.getElementById('searchInput').value = ''; // Reset search on tab click
+        }
+
+        // Modal Popup Logic
+        function openModal(movieId) {
+            document.getElementById('modalLinks').innerHTML = movieLinks[movieId];
+            document.getElementById('qualityModal').style.display = 'flex';
+        }
+        function closeModal() {
+            document.getElementById('qualityModal').style.display = 'none';
+        }
+    </script>
 </body>
 </html>"""
 
@@ -142,51 +250,26 @@ async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYP
         reply_to_msg_id = int(msg_id_match.group(1)) if msg_id_match else None
 
         try:
-            await context.bot.send_message(
-                chat_id=target_user_id,
-                text=f"📩 *Message from Admin:*\n\n{reply_text}",
-                reply_to_message_id=reply_to_msg_id,
-                parse_mode="Markdown"
-            )
+            await context.bot.send_message(chat_id=target_user_id, text=f"📩 *Message from Admin:*\n\n{reply_text}", reply_to_message_id=reply_to_msg_id, parse_mode="Markdown")
         except Exception:
-            await context.bot.send_message(
-                chat_id=target_user_id,
-                text=f"📩 *Message from Admin:*\n\n{reply_text}",
-                parse_mode="Markdown"
-            )
+            await context.bot.send_message(chat_id=target_user_id, text=f"📩 *Message from Admin:*\n\n{reply_text}", parse_mode="Markdown")
 
 # --- START COMMAND ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    first_name = user.first_name if user.first_name else "N/A"
-    last_name = user.last_name if user.last_name else "N/A"
-    username = f"@{user.username}" if user.username else "N/A"
-    lang_code = user.language_code if user.language_code else "N/A"
-    is_premium = "Yes ⭐" if user.is_premium else "No"
-    profile_link = f"tg://user?id={user.id}"
-
-    log_text = (
-        f"🚨 *New User Joined Cinema Station Bot!*\n\n"
-        f"👤 *First Name:* {first_name}\n"
-        f"👤 *Last Name:* {last_name}\n"
-        f"🆔 *User ID:* `{user.id}`\n"
-        f"🌐 *Username:* {username}\n"
-        f"🔗 *Profile Link:* [Click to Message]({profile_link})\n"
-        f"🌐 *App Language:* `{lang_code}`\n"
-        f"⭐ *Telegram Premium:* {is_premium}"
-    )
+    log_text = f"🚨 *New User Joined Cinema Station Bot!*\n\n👤 *First Name:* {user.first_name}\n🆔 *User ID:* `{user.id}`\n🔗 *Profile:* [Click to Message](tg://user?id={user.id})"
+    
     try:
         await context.bot.send_message(chat_id=NEW_USER_CHANNEL, text=log_text, parse_mode="Markdown")
-    except Exception as e:
-        print(f"Failed to log log: {e}")
+    except Exception:
+        pass
 
     keyboard = [
         [InlineKeyboardButton("📱 Open Cinema Mini App", web_app=WebAppInfo(url=WEB_APP_URL))],
         [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")],
         [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")]
     ]
-    reply_markup = InlineKeyboardMarkup(keyboard)
-    await update.message.reply_text("Welcome to Cinema Station Bot!\n\nPlease select an option below:", reply_markup=reply_markup)
+    await update.message.reply_text("Welcome to Cinema Station Bot!\n\nPlease select an option below:", reply_markup=InlineKeyboardMarkup(keyboard))
 
 # --- MOVIE FUNCTIONS ---
 async def send_karavali(send_func):
@@ -196,16 +279,13 @@ async def send_karavali(send_func):
         [InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"), InlineKeyboardButton("480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")],
         [InlineKeyboardButton("720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")],
         [InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan_select"), InlineKeyboardButton("Con City", callback_data="show_con_city")],
-        [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
-        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_karavali")],
-        [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
+        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_karavali")]
     ]
-    reply_markup = InlineKeyboardMarkup(keyboard)
     caption = "*Karavali Movie*\nIMDb Rating: 8.5/10\nLanguage: Kannada\n\nSelect quality:"
     try:
-        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
+        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
     except Exception:
-        await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
+        await send_func(text=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def send_jananayagan_telugu(send_func):
     photo_url = "https://t.me/gowdruvlogs/19"
@@ -213,16 +293,13 @@ async def send_jananayagan_telugu(send_func):
         [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o")],
         [InlineKeyboardButton("Telugu 720p HD Quality", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA")],
         [InlineKeyboardButton("Karavali", callback_data="show_karavali"), InlineKeyboardButton("Con City", callback_data="show_con_city")],
-        [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
-        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")],
-        [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
+        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")]
     ]
-    reply_markup = InlineKeyboardMarkup(keyboard)
     caption = "*JanaNayagan Movie*\nIMDb Rating: 8.0/10\nLanguage: Telugu\n\nSelect quality:"
     try:
-        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
+        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
     except Exception:
-        await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
+        await send_func(text=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def send_jananayagan_tamil(send_func):
     photo_url = "https://t.me/gowdruvlogs/19"
@@ -230,16 +307,13 @@ async def send_jananayagan_tamil(send_func):
         [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o")],
         [InlineKeyboardButton("Tamil 720p HD Quality", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")],
         [InlineKeyboardButton("Karavali", callback_data="show_karavali"), InlineKeyboardButton("Con City", callback_data="show_con_city")],
-        [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
-        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")],
-        [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
+        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")]
     ]
-    reply_markup = InlineKeyboardMarkup(keyboard)
     caption = "*JanaNayagan Movie*\nIMDb Rating: 8.0/10\nLanguage: Tamil\n\nSelect quality:"
     try:
-        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
+        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
     except Exception:
-        await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
+        await send_func(text=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def send_con_city(send_func):
     photo_url = "https://t.me/gowdruvlogs/12"
@@ -248,17 +322,13 @@ async def send_con_city(send_func):
         [InlineKeyboardButton("400 MB", url="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ"), InlineKeyboardButton("700 MB", url="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ")],
         [InlineKeyboardButton("1.1 GB", url="https://1024terabox.com/s/1SNDuRV3we-NtpdVNDK4IKQ"), InlineKeyboardButton("1.6 GB", url="https://1024terabox.com/s/13FM9Zqz8EA5vgrlpwk29YA")],
         [InlineKeyboardButton("2.3 GB", url="https://1024terabox.com/s/1HaWc9mnoSdbdz8rVtDlokQ"), InlineKeyboardButton("3.1 GB", url="https://1024terabox.com/s/1A9W0b-KDqiqCGmnsuqmMJA")],
-        [InlineKeyboardButton("Karavali", callback_data="show_karavali"), InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan_select")],
-        [InlineKeyboardButton("Watch All Movies", callback_data="show_all_movies")],
-        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_concity")],
-        [InlineKeyboardButton("Change to Another Language", callback_data="open_language_menu")]
+        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_concity")]
     ]
-    reply_markup = InlineKeyboardMarkup(keyboard)
     caption = "*Con City Movie*\nIMDb Rating: 7.8/10\nLanguage: Kannada Dubbed\n\nSelect quality:"
     try:
-        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=reply_markup)
+        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
     except Exception:
-        await send_func(text=caption, parse_mode="Markdown", reply_markup=reply_markup)
+        await send_func(text=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def show_language_movies(query, lang_code):
     if lang_code == "kannada":
@@ -275,140 +345,83 @@ async def show_language_movies(query, lang_code):
         text = "❌ *No file / Movie not uploaded yet for this language.*"
 
     keyboard.append([InlineKeyboardButton("Choice Language", callback_data="open_language_menu")])
-    reply_markup = InlineKeyboardMarkup(keyboard)
-    await query.message.reply_text(text=text, parse_mode="Markdown", reply_markup=reply_markup)
+    await query.message.reply_text(text=text, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def send_all_movies(send_func):
     keyboard = [
         [InlineKeyboardButton("Karavali (Kannada)", callback_data="show_karavali")],
         [InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu"), InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")],
-        [InlineKeyboardButton("Con City (Kannada)", callback_data="show_con_city")],
-        [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")]
+        [InlineKeyboardButton("Con City (Kannada)", callback_data="show_con_city")]
     ]
-    reply_markup = InlineKeyboardMarkup(keyboard)
-    await send_func(text="*Available Movies List:*\nClick on any movie below to view links.", parse_mode="Markdown", reply_markup=reply_markup)
+    await send_func(text="*Available Movies List:*", parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     text = update.message.text.lower().strip()
-    user_msg_id = update.message.message_id
-
+    
     try:
-        await context.bot.send_message(
-            chat_id=USER_MSG_CHANNEL,
-            text=f"💬 *User Message / Search Activity!*\n👤 *User:* {user.full_name}\n🆔 *User ID:* `{user.id}`\n📌 *Message ID:* `{user_msg_id}`\n💬 *Typed:* `{update.message.text}`",
-            parse_mode="Markdown"
-        )
-    except Exception as e:
-        pass
+        await context.bot.send_message(chat_id=USER_MSG_CHANNEL, text=f"💬 *User:* {user.full_name}\n💬 *Typed:* `{update.message.text}`", parse_mode="Markdown")
+    except Exception: pass
 
     movie_key = ""
-    spelling_correction = ""
+    if any(k in text for k in ['karaval', 'karavali', 'karvali', 'karawali']): movie_key = "karavali"
+    elif any(k in text for k in ['jananagan', 'jananayagan', 'jana nayak']): movie_key = "jananayagan"
+    elif any(k in text for k in ['cool city', 'con city', 'concity']): movie_key = "concity"
 
-    karavali_typos = ['karaval', 'karavale', 'karvali', 'karavli', 'karawali', 'karavally', 'karavalu']
-    if text == 'karavali':
-        movie_key = "karavali"
-    elif any(k in text for k in karavali_typos):
-        movie_key = "karavali"
-        spelling_correction = "⚠️ *Spelling Correction Notice:*\nYou typed an incorrect spelling. However, we have recognized it and provided the correct movie file below. Please select your Language! 👇"
-
-    jananayagan_typos = ['jananagan', 'jananayam', 'jananayag', 'jana nayak']
-    if text in ['jananayagan', 'jana nayagan']:
-        movie_key = "jananayagan"
-    elif any(k in text for k in jananayagan_typos):
-        movie_key = "jananayagan"
-        spelling_correction = "⚠️ *Spelling Correction Notice:*\nYou typed an incorrect spelling. However, we have recognized it and provided the correct movie file below. Please select your Language! 👇"
-
-    concity_typos = ['cool city', 'kon city', 'con citi', 'conciti']
-    if text in ['con city', 'concity']:
-        movie_key = "concity"
-    elif any(k in text for k in concity_typos):
-        movie_key = "concity"
-        spelling_correction = "⚠️ *Spelling Correction Notice:*\nYou typed an incorrect spelling. However, we have recognized it and provided the correct movie file below. Please select your Language! 👇"
-
-    if any(k in text for k in ['kgf 1', 'kgf1', 'kdf 1', 'kdf1', 'kfg 1', 'kfg1']):
+    if any(k in text for k in ['kgf 1', 'kgf1']):
         await update.message.reply_text("🎬 *KGF Chapter 1* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
         return
-    elif any(k in text for k in ['kgf 2', 'kgf2', 'kkf 2', 'kkf2', 'kfg 2', 'kfg2', 'kdf 2', 'kdf2']):
+    elif any(k in text for k in ['kgf 2', 'kgf2']):
         await update.message.reply_text("🎬 *KGF Chapter 2* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
         return
 
     if movie_key:
-        if spelling_correction:
-            await update.message.reply_text(spelling_correction, parse_mode="Markdown")
-        reply_markup = InlineKeyboardMarkup(get_language_keyboard(movie_key))
-        await update.message.reply_text("Select Language:", reply_markup=reply_markup)
+        await update.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard(movie_key)))
     else:
         await update.message.reply_text("Sorry, this movie is not available yet. Please use /start to view available options.")
 
 async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    user = update.effective_user
     await query.answer()
     data = query.data
 
     try:
-        await context.bot.send_message(
-            chat_id=BUTTON_ACT_CHANNEL,
-            text=f"📊 *User Button Click Activity!*\n👤 *User:* {user.full_name} (`{user.id}`)\n🔘 *Clicked Action:* `{data}`",
-            parse_mode="Markdown"
-        )
-    except Exception as e:
-        pass
+        await context.bot.send_message(chat_id=BUTTON_ACT_CHANNEL, text=f"🔘 *Click:* `{data}` by {update.effective_user.first_name}", parse_mode="Markdown")
+    except Exception: pass
 
     if data == "open_language_menu":
-        reply_markup = InlineKeyboardMarkup(get_language_keyboard())
-        await query.message.reply_text("Select Language:", reply_markup=reply_markup)
+        await query.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard()))
     elif data == "prompt_search_movie":
         await query.message.reply_text("Type movie name in chat to search.")
     elif data.startswith("change_movie_lang_"):
-        movie_key = data.replace("change_movie_lang_", "")
-        reply_markup = InlineKeyboardMarkup(get_language_keyboard(movie_key))
-        await query.message.reply_text("Select Language:", reply_markup=reply_markup)
+        await query.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard(data.replace("change_movie_lang_", ""))))
     elif data.startswith("movielang_"):
         parts = data.split("_")
         movie_key, selected_lang = parts[1], parts[2]
         if movie_key == "karavali":
-            if selected_lang == "kannada":
-                await send_karavali(query.message.reply_photo)
-            else:
-                await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
+            if selected_lang == "kannada": await send_karavali(query.message.reply_photo)
+            else: await query.message.reply_text("❌ *Movie not uploaded yet in this language.*", parse_mode="Markdown")
         elif movie_key == "jananayagan":
-            if selected_lang in ["telugu", "tamil"]:
-                if selected_lang == "telugu":
-                    await send_jananayagan_telugu(query.message.reply_photo)
-                else:
-                    await send_jananayagan_tamil(query.message.reply_photo)
-            else:
-                await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
+            if selected_lang == "telugu": await send_jananayagan_telugu(query.message.reply_photo)
+            elif selected_lang == "tamil": await send_jananayagan_tamil(query.message.reply_photo)
+            else: await query.message.reply_text("❌ *Movie not uploaded yet in this language.*", parse_mode="Markdown")
         elif movie_key == "concity":
-            if selected_lang == "kannada":
-                await send_con_city(query.message.reply_photo)
-            else:
-                await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
+            if selected_lang == "kannada": await send_con_city(query.message.reply_photo)
+            else: await query.message.reply_text("❌ *Movie not uploaded yet in this language.*", parse_mode="Markdown")
     elif data.startswith("lang_"):
-        lang = data.split("_")[1]
-        await show_language_movies(query, lang)
-    elif data == "show_karavali":
-        await send_karavali(query.message.reply_photo)
+        await show_language_movies(query, data.split("_")[1])
+    elif data == "show_karavali": await send_karavali(query.message.reply_photo)
     elif data == "show_jananayagan_select":
-        keyboard = [[InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu"), InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")]]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-        await query.message.reply_text("Select JanaNayagan Language Version:", reply_markup=reply_markup)
-    elif data == "show_jananayagan_telugu":
-        await send_jananayagan_telugu(query.message.reply_photo)
-    elif data == "show_jananayagan_tamil":
-        await send_jananayagan_tamil(query.message.reply_photo)
-    elif data == "show_con_city":
-        await send_con_city(query.message.reply_photo)
-    elif data == "show_all_movies":
-        await send_all_movies(query.message.reply_text)
+        keyboard = [[InlineKeyboardButton("Telugu", callback_data="show_jananayagan_telugu"), InlineKeyboardButton("Tamil", callback_data="show_jananayagan_tamil")]]
+        await query.message.reply_text("Select Version:", reply_markup=InlineKeyboardMarkup(keyboard))
+    elif data == "show_jananayagan_telugu": await send_jananayagan_telugu(query.message.reply_photo)
+    elif data == "show_jananayagan_tamil": await send_jananayagan_tamil(query.message.reply_photo)
+    elif data == "show_con_city": await send_con_city(query.message.reply_photo)
+    elif data == "show_all_movies": await send_all_movies(query.message.reply_text)
 
 if __name__ == '__main__':
-    # 1. Start Flask in background thread to satisfy Render Port check
     threading.Thread(target=run_flask, daemon=True).start()
 
-    # 2. Start Telegram Bot in the main thread so it never exits!
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(MessageHandler(filters.Chat(USER_MSG_CHANNEL) & filters.REPLY, handle_channel_reply))
