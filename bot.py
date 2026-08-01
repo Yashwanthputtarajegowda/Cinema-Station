@@ -1,5 +1,4 @@
 import os
-import asyncio
 import threading
 import re
 from flask import Flask
@@ -20,7 +19,7 @@ BUTTON_ACT_CHANNEL = -1004310630779 # Channel 3: Button Activity
 # WEB APP URL
 WEB_APP_URL = "https://my-telegram-bot-czk6.onrender.com"
 
-# --- FLASK WEB SERVER (NETFLIX STYLE) ---
+# --- FLASK WEB SERVER FOR RENDER ---
 web_app = Flask(__name__)
 
 HTML_PAGE = """<!DOCTYPE html>
@@ -100,6 +99,10 @@ HTML_PAGE = """<!DOCTYPE html>
 @web_app.route('/')
 def home():
     return HTML_PAGE, 200
+
+def run_flask():
+    port = int(os.environ.get("PORT", 10000))
+    web_app.run(host='0.0.0.0', port=port)
 
 # --- KEYBOARD SETUP ---
 def get_language_keyboard(movie_name=""):
@@ -387,6 +390,4 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
                 await send_karavali(query.message.reply_photo)
             else:
                 await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
-        elif movie_key == "jananayagan":
-            if selected_lang in ["telugu", "tamil"]:
-  
+        e
