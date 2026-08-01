@@ -19,7 +19,7 @@ BUTTON_ACT_CHANNEL = -1004310630779 # Channel 3: Button Activity
 # WEB APP URL
 WEB_APP_URL = "https://my-telegram-bot-czk6.onrender.com"
 
-# --- FLASK WEB SERVER ---
+# --- FLASK WEB SERVER (NETFLIX STYLE MINI APP HTML) ---
 web_app = Flask(__name__)
 
 HTML_PAGE = """<!DOCTYPE html>
@@ -29,28 +29,73 @@ HTML_PAGE = """<!DOCTYPE html>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #121212; color: white; text-align: center; padding: 20px; }
-        h1 { color: #e50914; }
-        .card { background: #1f1f1f; padding: 15px; margin: 15px 0; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #141414; color: white; margin: 0; padding: 15px; }
+        .header { text-align: center; padding: 10px 0; }
+        .header h1 { color: #E50914; margin: 0; font-size: 24px; text-transform: uppercase; letter-spacing: 1px; }
+        .header p { color: #aaa; font-size: 13px; margin-top: 5px; }
+        .movie-card { background: #1f1f1f; border-radius: 12px; overflow: hidden; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); border: 1px solid #333; }
+        .poster { width: 100%; height: 200px; object-fit: cover; }
+        .details { padding: 15px; text-align: left; }
+        .title { font-size: 18px; font-weight: bold; color: #fff; margin-bottom: 5px; }
+        .meta { font-size: 12px; color: #aaa; margin-bottom: 12px; display: flex; justify-content: space-between; }
+        .rating { color: #f3ce13; font-weight: bold; }
+        .btn-container { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn { flex: 1; min-width: 120px; background-color: #E50914; color: white; border: none; padding: 10px; font-size: 13px; font-weight: bold; border-radius: 6px; text-align: center; text-decoration: none; display: block; box-sizing: border-box; }
+        .btn-trailer { background-color: #333; }
     </style>
 </head>
 <body>
-    <h1>🎬 Cinema Station Mini App</h1>
-    <p>Welcome to the movie store!</p>
-    
-    <div class="card">
-        <h3>🌊 Karavali (Kannada)</h3>
-        <p>IMDb: 8.5/10</p>
+    <div class="header">
+        <h1>🎬 Cinema Station</h1>
+        <p>Select your movie and watch / download instantly!</p>
     </div>
 
-    <div class="card">
-        <h3>🔥 JanaNayagan (Telugu/Tamil)</h3>
-        <p>IMDb: 8.0/10</p>
+    <!-- Karavali -->
+    <div class="movie-card">
+        <img class="poster" src="https://t.me/gowdruvlogs/14" alt="Karavali">
+        <div class="details">
+            <div class="title">🌊 Karavali (2026)</div>
+            <div class="meta">
+                <span>Kannada</span>
+                <span class="rating">⭐ 8.5/10</span>
+            </div>
+            <div class="btn-container">
+                <a class="btn btn-trailer" href="https://youtu.be/DxZ2RuvRrbs?si=CYvAeRd9jFpzgDxy" target="_blank">Trailer</a>
+                <a class="btn" href="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ" target="_blank">Get Movie</a>
+            </div>
+        </div>
     </div>
 
-    <div class="card">
-        <h3>🌃 Con City (Kannada Dubbed)</h3>
-        <p>IMDb: 7.8/10</p>
+    <!-- JanaNayagan -->
+    <div class="movie-card">
+        <img class="poster" src="https://t.me/gowdruvlogs/19" alt="JanaNayagan">
+        <div class="details">
+            <div class="title">🔥 JanaNayagan (2026)</div>
+            <div class="meta">
+                <span>Telugu / Tamil</span>
+                <span class="rating">⭐ 8.0/10</span>
+            </div>
+            <div class="btn-container">
+                <a class="btn btn-trailer" href="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o" target="_blank">Trailer</a>
+                <a class="btn" href="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA" target="_blank">Get Movie</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Con City -->
+    <div class="movie-card">
+        <img class="poster" src="https://t.me/gowdruvlogs/12" alt="Con City">
+        <div class="details">
+            <div class="title">🌃 Con City (2026)</div>
+            <div class="meta">
+                <span>Kannada Dubbed</span>
+                <span class="rating">⭐ 7.8/10</span>
+            </div>
+            <div class="btn-container">
+                <a class="btn btn-trailer" href="https://youtu.be/wT2VV6bq6hU?si=NwGjmJY1ioyPHmHU" target="_blank">Trailer</a>
+                <a class="btn" href="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ" target="_blank">Get Movie</a>
+            </div>
+        </div>
     </div>
 </body>
 </html>"""
@@ -340,58 +385,4 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
     elif data.startswith("change_movie_lang_"):
         movie_key = data.replace("change_movie_lang_", "")
         reply_markup = InlineKeyboardMarkup(get_language_keyboard(movie_key))
-        await query.message.reply_text("Select Language:", reply_markup=reply_markup)
-    elif data.startswith("movielang_"):
-        parts = data.split("_")
-        movie_key, selected_lang = parts[1], parts[2]
-        if movie_key == "karavali":
-            if selected_lang == "kannada":
-                await send_karavali(query.message.reply_photo)
-            else:
-                await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
-        elif movie_key == "jananayagan":
-            if selected_lang in ["telugu", "tamil"]:
-                if selected_lang == "telugu":
-                    await send_jananayagan_telugu(query.message.reply_photo)
-                else:
-                    await send_jananayagan_tamil(query.message.reply_photo)
-            else:
-                await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
-        elif movie_key == "concity":
-            if selected_lang == "kannada":
-                await send_con_city(query.message.reply_photo)
-            else:
-                await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
-    elif data.startswith("lang_"):
-        lang = data.split("_")[1]
-        await show_language_movies(query, lang)
-    elif data == "show_karavali":
-        await send_karavali(query.message.reply_photo)
-    elif data == "show_jananayagan_select":
-        keyboard = [[InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu"), InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")]]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-        await query.message.reply_text("Select JanaNayagan Language Version:", reply_markup=reply_markup)
-    elif data == "show_jananayagan_telugu":
-        await send_jananayagan_telugu(query.message.reply_photo)
-    elif data == "show_jananayagan_tamil":
-        await send_jananayagan_tamil(query.message.reply_photo)
-    elif data == "show_con_city":
-        await send_con_city(query.message.reply_photo)
-    elif data == "show_all_movies":
-        await send_all_movies(query.message.reply_text)
-
-def main():
-    threading.Thread(target=run_flask, daemon=True).start()
-
-    app = Application.builder().token(TOKEN).build()
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(MessageHandler(filters.Chat(USER_MSG_CHANNEL) & filters.REPLY, handle_channel_reply))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
-    app.add_handler(CallbackQueryHandler(handle_button_click))
-
-    print("Bot is polling...")
-    app.run_polling()
-
-if __name__ == '__main__':
-    main()
-    
+        await query.message.reply_te
