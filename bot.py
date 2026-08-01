@@ -1,4 +1,5 @@
 import os
+import threading
 import re
 from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
@@ -386,5 +387,5 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
             else:
                 await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
         elif movie_key == "jananayagan":
-            if selected_lang in ["telugu", "tamil"]:
-                if selected_lang =
+            if selected_lang == "telugu" or selected_lang == "tamil":
+    
