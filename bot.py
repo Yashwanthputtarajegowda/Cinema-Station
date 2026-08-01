@@ -1,4 +1,5 @@
 import os
+import threading
 import re
 from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
@@ -48,7 +49,6 @@ HTML_PAGE = """<!DOCTYPE html>
         <p>Select your movie and watch / download instantly!</p>
     </div>
 
-    <!-- Karavali -->
     <div class="movie-card">
         <div class="details">
             <div class="title">🌊 Karavali (2026)</div>
@@ -63,7 +63,6 @@ HTML_PAGE = """<!DOCTYPE html>
         </div>
     </div>
 
-    <!-- JanaNayagan -->
     <div class="movie-card">
         <div class="details">
             <div class="title">🔥 JanaNayagan (2026)</div>
@@ -78,7 +77,6 @@ HTML_PAGE = """<!DOCTYPE html>
         </div>
     </div>
 
-    <!-- Con City -->
     <div class="movie-card">
         <div class="details">
             <div class="title">🌃 Con City (2026)</div>
@@ -99,7 +97,10 @@ HTML_PAGE = """<!DOCTYPE html>
 def home():
     return HTML_PAGE, 200
 
-# --- KEYBOARD SETUP ---
+def run_flask():
+    port = int(os.environ.get("PORT", 10000))
+    web_app.run(host='0.0.0.0', port=port)
+
 def get_language_keyboard(movie_name=""):
     if not movie_name:
         return [
@@ -124,7 +125,6 @@ def get_language_keyboard(movie_name=""):
         [InlineKeyboardButton(en, callback_data=f"{prefix}english"), InlineKeyboardButton("All Movies", callback_data="show_all_movies")]
     ]
 
-# --- CHANNEL REPLY HANDLER ---
 async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
     msg = update.channel_post or update.message
     if not msg or not msg.reply_to_message:
@@ -153,7 +153,6 @@ async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYP
                 parse_mode="Markdown"
             )
 
-# --- START COMMAND ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     first_name = user.first_name if user.first_name else "N/A"
@@ -176,7 +175,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
         await context.bot.send_message(chat_id=NEW_USER_CHANNEL, text=log_text, parse_mode="Markdown")
     except Exception as e:
-        print(f"Failed to log log: {e}")
+        print(f"Failed to send log: {e}")
 
     keyboard = [
         [InlineKeyboardButton("📱 Open Cinema Mini App", web_app=WebAppInfo(url=WEB_APP_URL))],
@@ -186,7 +185,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     reply_markup = InlineKeyboardMarkup(keyboard)
     await update.message.reply_text("Welcome to Cinema Station Bot!\n\nPlease select an option below:", reply_markup=reply_markup)
 
-# --- MOVIE FUNCTIONS ---
 async def send_karavali(send_func):
     photo_url = "https://t.me/gowdruvlogs/14"
     keyboard = [
@@ -286,7 +284,6 @@ async def send_all_movies(send_func):
     reply_markup = InlineKeyboardMarkup(keyboard)
     await send_func(text="*Available Movies List:*\nClick on any movie below to view links.", parse_mode="Markdown", reply_markup=reply_markup)
 
-# --- TEXT HANDLER ---
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     text = update.message.text.lower().strip()
@@ -352,7 +349,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         await update.message.reply_text("Sorry, this movie is not available yet. Please use /start to view available options.")
 
-# --- BUTTON CLICK HANDLER ---
 async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     user = update.effective_user
@@ -388,4 +384,6 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
         elif movie_key == "jananayagan":
             if selected_lang in ["telugu", "tamil"]:
                 if selected_lang == "telugu":
-     
+                    await send_jananayagan_telugu(query.message.reply_photo)
+                else:
+           
