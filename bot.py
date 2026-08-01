@@ -1,5 +1,4 @@
 import os
-import threading
 import re
 from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
@@ -19,7 +18,7 @@ BUTTON_ACT_CHANNEL = -1004310630779 # Channel 3: Button Activity
 # WEB APP URL
 WEB_APP_URL = "https://my-telegram-bot-czk6.onrender.com"
 
-# --- FLASK WEB SERVER (NETFLIX STYLE) ---
+# --- FLASK WEB SERVER ---
 web_app = Flask(__name__)
 
 HTML_PAGE = """<!DOCTYPE html>
@@ -177,7 +176,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
         await context.bot.send_message(chat_id=NEW_USER_CHANNEL, text=log_text, parse_mode="Markdown")
     except Exception as e:
-        print(f"Failed to send log: {e}")
+        print(f"Failed to log log: {e}")
 
     keyboard = [
         [InlineKeyboardButton("📱 Open Cinema Mini App", web_app=WebAppInfo(url=WEB_APP_URL))],
@@ -388,4 +387,5 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
                 await query.message.reply_text("❌ *No file / Movie not uploaded yet in this language.*", parse_mode="Markdown")
         elif movie_key == "jananayagan":
             if selected_lang in ["telugu", "tamil"]:
-                i
+                if selected_lang == "telugu":
+     
