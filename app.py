@@ -82,7 +82,7 @@ HTML_PAGE = """<!DOCTYPE html>
 
     <!-- Karavali -->
     <div class="movie-card" data-category="Kannada" data-title="Karavali">
-        <!-- ನೀವು ಕೊಟ್ಟಿರುವ ಹೊಸ ಪೋಸ್ಟರ್ ಲಿಂಕ್ ಇಲ್ಲಿದೆ -->
+        <!-- Karavali Poster Link -->
         <img src="https://i.postimg.cc/8cw83tgv/MV5BMz-Y3ZTIw-Yjgt-Mm-Q0Ni00Zj-A1LWFm-Nz-Mt-YTY0OGIy-Mzg5NGJh-Xk-Ey-Xk-Fqc-Gc-V1.jpg" class="poster" alt="Karavali">
         <div class="details">
             <div class="title">🌊 Karavali (2026)</div>
@@ -255,15 +255,33 @@ async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYP
         except Exception:
             await context.bot.send_message(chat_id=target_user_id, text=f"📩 *Message from Admin:*\n\n{reply_text}", parse_mode="Markdown")
 
-# --- START COMMAND ---
+# --- START COMMAND (UPDATED WITH FULL USER DETAILS) ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    log_text = f"🚨 *New User Joined Cinema Station Bot!*\n\n👤 *First Name:* {user.first_name}\n🆔 *User ID:* `{user.id}`\n🔗 *Profile:* [Click to Message](tg://user?id={user.id})"
+    
+    # ಬಳಕೆದಾರರ ಸಂಪೂರ್ಣ ವಿವರಗಳನ್ನು ಪಡೆಯುವುದು
+    first_name = user.first_name if user.first_name else "N/A"
+    last_name = user.last_name if user.last_name else "N/A"
+    username = f"@{user.username}" if user.username else "N/A"
+    lang_code = user.language_code if user.language_code else "N/A"
+    is_premium = "Yes ⭐" if user.is_premium else "No ❌"
+    
+    # ಸಂದೇಶದ ಡಿಸೈನ್ (Full Details)
+    log_text = (
+        f"🚨 *New User Joined Cinema Station Bot!*\n\n"
+        f"👤 *First Name:* {first_name}\n"
+        f"👥 *Last Name:* {last_name}\n"
+        f"🆔 *User ID:* `{user.id}`\n"
+        f"🌐 *Username:* {username}\n"
+        f"🌍 *Language:* {lang_code}\n"
+        f"💎 *Premium User:* {is_premium}\n"
+        f"🔗 *Profile:* [Click to Message](tg://user?id={user.id})"
+    )
     
     try:
         await context.bot.send_message(chat_id=NEW_USER_CHANNEL, text=log_text, parse_mode="Markdown")
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"Log Error: {e}")
 
     keyboard = [
         [InlineKeyboardButton("📱 Open Cinema Mini App", web_app=WebAppInfo(url=WEB_APP_URL))],
