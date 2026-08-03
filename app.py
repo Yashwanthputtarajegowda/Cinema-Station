@@ -31,15 +31,18 @@ HTML_PAGE = """<!DOCTYPE html>
     <style>
         body { font-family: Arial, sans-serif; background-color: #141414; color: white; margin: 0; padding: 15px; padding-bottom: 50px; }
         .header { text-align: center; padding: 10px 0; }
-        .header h1 { color: #E50914; margin: 0; font-size: 24px; text-transform: uppercase; }
+        /* Changed Red to Blue */
+        .header h1 { color: #007BFF; margin: 0; font-size: 24px; text-transform: uppercase; }
         .header p { color: #aaa; font-size: 13px; margin-top: 5px; }
 
         /* Search & Tabs */
         .search-box { width: 100%; padding: 12px; border-radius: 8px; border: none; background: #333; color: white; margin-bottom: 15px; box-sizing: border-box; font-size: 14px;}
-        .search-box:focus { outline: 1px solid #E50914; }
+        /* Changed Red outline to Blue */
+        .search-box:focus { outline: 1px solid #007BFF; }
         .tabs { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 5px; }
         .tab-btn { background: #222; color: white; border: 1px solid #444; padding: 8px 15px; border-radius: 20px; cursor: pointer; white-space: nowrap; font-size: 13px;}
-        .tab-btn.active { background: #E50914; border-color: #E50914; font-weight: bold; }
+        /* Changed Red background to Blue */
+        .tab-btn.active { background: #007BFF; border-color: #007BFF; font-weight: bold; }
 
         /* Movie Cards */
         .movie-card { background: #1f1f1f; border-radius: 12px; overflow: hidden; margin-bottom: 20px; border: 1px solid #333; display: flex; flex-direction: column; }
@@ -52,7 +55,8 @@ HTML_PAGE = """<!DOCTYPE html>
 
         /* Buttons */
         .btn-container { display: flex; gap: 10px; }
-        .btn { flex: 1; background-color: #E50914; color: white; border: none; padding: 10px; font-size: 13px; font-weight: bold; border-radius: 6px; text-align: center; text-decoration: none; cursor: pointer; }
+        /* Changed Red button to Blue */
+        .btn { flex: 1; background-color: #007BFF; color: white; border: none; padding: 10px; font-size: 13px; font-weight: bold; border-radius: 6px; text-align: center; text-decoration: none; cursor: pointer; }
         .btn-trailer { background-color: #333; }
 
         /* Modal (Popup) */
@@ -60,7 +64,8 @@ HTML_PAGE = """<!DOCTYPE html>
         .modal-content { background-color: #1f1f1f; padding: 20px; border-radius: 12px; width: 85%; max-width: 400px; border: 1px solid #333; }
         .modal-header { font-size: 18px; font-weight: bold; margin-bottom: 15px; color: white; text-align: center; }
         .quality-btn { display: block; width: 100%; background: #333; color: white; padding: 12px; margin-bottom: 10px; border-radius: 6px; text-align: center; text-decoration: none; font-weight: bold; font-size: 14px; }
-        .quality-btn:hover { background: #E50914; }
+        /* Changed Red hover to Blue */
+        .quality-btn:hover { background: #007BFF; }
         .close-btn { background: transparent; color: #aaa; border: 1px solid #aaa; padding: 10px; width: 100%; border-radius: 6px; margin-top: 5px; cursor: pointer; font-weight: bold; }
     </style>
 </head>
@@ -82,7 +87,6 @@ HTML_PAGE = """<!DOCTYPE html>
 
     <!-- Karavali -->
     <div class="movie-card" data-category="Kannada" data-title="Karavali">
-        <!-- Karavali Poster Link -->
         <img src="https://i.postimg.cc/8cw83tgv/MV5BMz-Y3ZTIw-Yjgt-Mm-Q0Ni00Zj-A1LWFm-Nz-Mt-YTY0OGIy-Mzg5NGJh-Xk-Ey-Xk-Fqc-Gc-V1.jpg" class="poster" alt="Karavali">
         <div class="details">
             <div class="title">🌊 Karavali (2026)</div>
@@ -142,7 +146,6 @@ HTML_PAGE = """<!DOCTYPE html>
     </div>
 
     <script>
-        // Store quality links for each movie
         const movieLinks = {
             karavali: `
                 <a class="quality-btn" href="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA" target="_blank">📺 360p Quality</a>
@@ -162,7 +165,6 @@ HTML_PAGE = """<!DOCTYPE html>
             `
         };
 
-        // Search Logic
         function filterMovies() {
             let input = document.getElementById('searchInput').value.toLowerCase();
             let cards = document.getElementsByClassName('movie-card');
@@ -172,7 +174,6 @@ HTML_PAGE = """<!DOCTYPE html>
             }
         }
 
-        // Tab Filter Logic
         function filterCategory(category, btn) {
             let tabs = document.getElementsByClassName('tab-btn');
             for (let i = 0; i < tabs.length; i++) { tabs[i].classList.remove('active'); }
@@ -187,10 +188,9 @@ HTML_PAGE = """<!DOCTYPE html>
                     cards[i].style.display = "none";
                 }
             }
-            document.getElementById('searchInput').value = ''; // Reset search on tab click
+            document.getElementById('searchInput').value = ''; 
         }
 
-        // Modal Popup Logic
         function openModal(movieId) {
             document.getElementById('modalLinks').innerHTML = movieLinks[movieId];
             document.getElementById('qualityModal').style.display = 'flex';
@@ -255,18 +255,16 @@ async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYP
         except Exception:
             await context.bot.send_message(chat_id=target_user_id, text=f"📩 *Message from Admin:*\n\n{reply_text}", parse_mode="Markdown")
 
-# --- START COMMAND (UPDATED WITH FULL USER DETAILS) ---
+# --- START COMMAND ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     
-    # ಬಳಕೆದಾರರ ಸಂಪೂರ್ಣ ವಿವರಗಳನ್ನು ಪಡೆಯುವುದು
     first_name = user.first_name if user.first_name else "N/A"
     last_name = user.last_name if user.last_name else "N/A"
     username = f"@{user.username}" if user.username else "N/A"
     lang_code = user.language_code if user.language_code else "N/A"
     is_premium = "Yes ⭐" if user.is_premium else "No ❌"
     
-    # ಸಂದೇಶದ ಡಿಸೈನ್ (Full Details)
     log_text = (
         f"🚨 *New User Joined Cinema Station Bot!*\n\n"
         f"👤 *First Name:* {first_name}\n"
