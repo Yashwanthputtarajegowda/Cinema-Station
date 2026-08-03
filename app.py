@@ -31,20 +31,13 @@ HTML_PAGE = """<!DOCTYPE html>
     <style>
         body { font-family: Arial, sans-serif; background-color: #141414; color: white; margin: 0; padding: 15px; padding-bottom: 50px; }
         .header { text-align: center; padding: 10px 0; }
-        /* Changed Red to Blue */
         .header h1 { color: #007BFF; margin: 0; font-size: 24px; text-transform: uppercase; }
         .header p { color: #aaa; font-size: 13px; margin-top: 5px; }
-
-        /* Search & Tabs */
         .search-box { width: 100%; padding: 12px; border-radius: 8px; border: none; background: #333; color: white; margin-bottom: 15px; box-sizing: border-box; font-size: 14px;}
-        /* Changed Red outline to Blue */
         .search-box:focus { outline: 1px solid #007BFF; }
         .tabs { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 5px; }
         .tab-btn { background: #222; color: white; border: 1px solid #444; padding: 8px 15px; border-radius: 20px; cursor: pointer; white-space: nowrap; font-size: 13px;}
-        /* Changed Red background to Blue */
         .tab-btn.active { background: #007BFF; border-color: #007BFF; font-weight: bold; }
-
-        /* Movie Cards */
         .movie-card { background: #1f1f1f; border-radius: 12px; overflow: hidden; margin-bottom: 20px; border: 1px solid #333; display: flex; flex-direction: column; }
         .poster { width: 100%; height: 200px; object-fit: cover; }
         .details { padding: 15px; text-align: left; }
@@ -52,19 +45,13 @@ HTML_PAGE = """<!DOCTYPE html>
         .meta { font-size: 12px; color: #aaa; margin-bottom: 8px; display: flex; justify-content: space-between; }
         .synopsis { font-size: 12px; color: #888; margin-bottom: 12px; line-height: 1.4; }
         .rating { color: #f3ce13; font-weight: bold; }
-
-        /* Buttons */
         .btn-container { display: flex; gap: 10px; }
-        /* Changed Red button to Blue */
         .btn { flex: 1; background-color: #007BFF; color: white; border: none; padding: 10px; font-size: 13px; font-weight: bold; border-radius: 6px; text-align: center; text-decoration: none; cursor: pointer; }
         .btn-trailer { background-color: #333; }
-
-        /* Modal (Popup) */
         .modal { display: none; position: fixed; z-index: 10; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.8); align-items: center; justify-content: center; backdrop-filter: blur(5px); }
         .modal-content { background-color: #1f1f1f; padding: 20px; border-radius: 12px; width: 85%; max-width: 400px; border: 1px solid #333; }
         .modal-header { font-size: 18px; font-weight: bold; margin-bottom: 15px; color: white; text-align: center; }
         .quality-btn { display: block; width: 100%; background: #333; color: white; padding: 12px; margin-bottom: 10px; border-radius: 6px; text-align: center; text-decoration: none; font-weight: bold; font-size: 14px; }
-        /* Changed Red hover to Blue */
         .quality-btn:hover { background: #007BFF; }
         .close-btn { background: transparent; color: #aaa; border: 1px solid #aaa; padding: 10px; width: 100%; border-radius: 6px; margin-top: 5px; cursor: pointer; font-weight: bold; }
     </style>
@@ -83,6 +70,22 @@ HTML_PAGE = """<!DOCTYPE html>
         <button class="tab-btn active" onclick="filterCategory('All', this)">All Movies</button>
         <button class="tab-btn" onclick="filterCategory('Kannada', this)">Kannada</button>
         <button class="tab-btn" onclick="filterCategory('Telugu', this)">Telugu / Tamil</button>
+    </div>
+
+    <!-- 🌟 NEW MOVIE: Gatta Kusthi 2 -->
+    <div class="movie-card" data-category="Kannada" data-title="Gatta Kusthi 2">
+        <img src="https://fakeimg.pl/600x300/1f1f1f/E50914/?text=GATTA+KUSTHI+2&font=bebas" class="poster" alt="Gatta Kusthi 2">
+        <div class="details">
+            <div class="title">🤼 ಗಟ್ಟಾ ಕುಸ್ತಿ 2 (Gatta Kusthi 2)</div>
+            <div class="meta">
+                <span>Kannada • Action / Sports</span>
+                <span class="rating">⭐ New</span>
+            </div>
+            <div class="synopsis">A thrilling sports action drama full of entertainment.</div>
+            <div class="btn-container">
+                <button class="btn" onclick="openModal('gattakusthi2')" style="width: 100%;">Get Movie</button>
+            </div>
+        </div>
     </div>
 
     <!-- Karavali -->
@@ -147,6 +150,13 @@ HTML_PAGE = """<!DOCTYPE html>
 
     <script>
         const movieLinks = {
+            // NEW GATTA KUSTHI 2 LINKS
+            gattakusthi2: `
+                <a class="quality-btn" href="https://1024terabox.com/s/18Uua7Oz20JR-_Bw2TwdOTw" target="_blank">📺 450 MB Quality</a>
+                <a class="quality-btn" href="https://1024terabox.com/s/1vPB6S0JN8nxs6nboBQnRTA" target="_blank">📺 750 MB Quality</a>
+                <a class="quality-btn" href="https://1024terabox.com/s/1MRnKbyobz6VjFU1sfYAVyA" target="_blank">🔥 1 GB HD Quality</a>
+                <a class="quality-btn" href="https://1024terabox.com/s/1nZFpA_O-AQV0JImb68cVdg" target="_blank">💎 2 GB Ultra Quality</a>
+            `,
             karavali: `
                 <a class="quality-btn" href="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA" target="_blank">📺 360p Quality</a>
                 <a class="quality-btn" href="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw" target="_blank">📺 480p Quality</a>
@@ -226,6 +236,9 @@ def get_language_keyboard(movie_name=""):
         kn, te, ta, hi, en = "Kannada ❌", "Telugu ✔️", "Tamil ✔️", "Hindi ❌", "English ❌"
     elif movie_name == "concity":
         kn, te, ta, hi, en = "Kannada ✔️", "Telugu ❌", "Tamil ❌", "Hindi ❌", "English ❌"
+    elif movie_name == "gattakusthi2":
+        # 🌟 Gatta Kusthi 2: Only Kannada is available
+        kn, te, ta, hi, en = "Kannada ✔️", "Telugu ❌", "Tamil ❌", "Hindi ❌", "English ❌"
     else:
         kn, te, ta, hi, en = "Kannada", "Telugu", "Tamil", "Hindi", "English"
 
@@ -289,6 +302,21 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Welcome to Cinema Station Bot!\n\nPlease select an option below:", reply_markup=InlineKeyboardMarkup(keyboard))
 
 # --- MOVIE FUNCTIONS ---
+# 🌟 NEW MOVIE FUNCTION: Gatta Kusthi 2
+async def send_gattakusthi2(send_func):
+    photo_url = "https://t.me/gowdruvlogs/20"
+    keyboard = [
+        [InlineKeyboardButton("450 MB", url="https://1024terabox.com/s/18Uua7Oz20JR-_Bw2TwdOTw"), InlineKeyboardButton("750 MB", url="https://1024terabox.com/s/1vPB6S0JN8nxs6nboBQnRTA")],
+        [InlineKeyboardButton("1 GB", url="https://1024terabox.com/s/1MRnKbyobz6VjFU1sfYAVyA"), InlineKeyboardButton("2 GB", url="https://1024terabox.com/s/1nZFpA_O-AQV0JImb68cVdg")],
+        [InlineKeyboardButton("Karavali", callback_data="show_karavali"), InlineKeyboardButton("Con City", callback_data="show_con_city")],
+        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_gattakusthi2")]
+    ]
+    caption = "*ಗಟ್ಟಾ ಕುಸ್ತಿ 2 (Gatta Kusthi 2)*\nLanguage: Kannada\n\nSelect quality:"
+    try:
+        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
+    except Exception:
+        await send_func(text=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
+
 async def send_karavali(send_func):
     photo_url = "https://t.me/gowdruvlogs/14"
     keyboard = [
@@ -349,7 +377,8 @@ async def send_con_city(send_func):
 
 async def show_language_movies(query, lang_code):
     if lang_code == "kannada":
-        keyboard = [[InlineKeyboardButton("Karavali", callback_data="show_karavali")], [InlineKeyboardButton("Con City (Kannada Dubbed)", callback_data="show_con_city")]]
+        # Added Gatta Kusthi 2 to Kannada section
+        keyboard = [[InlineKeyboardButton("ಗಟ್ಟಾ ಕುಸ್ತಿ 2", callback_data="show_gattakusthi2")], [InlineKeyboardButton("Karavali", callback_data="show_karavali")], [InlineKeyboardButton("Con City (Kannada Dubbed)", callback_data="show_con_city")]]
         text = "*Available Kannada Movies:*"
     elif lang_code == "telugu":
         keyboard = [[InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu")]]
@@ -366,6 +395,7 @@ async def show_language_movies(query, lang_code):
 
 async def send_all_movies(send_func):
     keyboard = [
+        [InlineKeyboardButton("ಗಟ್ಟಾ ಕುಸ್ತಿ 2 (Kannada)", callback_data="show_gattakusthi2")],
         [InlineKeyboardButton("Karavali (Kannada)", callback_data="show_karavali")],
         [InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu"), InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")],
         [InlineKeyboardButton("Con City (Kannada)", callback_data="show_con_city")]
@@ -384,13 +414,8 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if any(k in text for k in ['karaval', 'karavali', 'karvali', 'karawali']): movie_key = "karavali"
     elif any(k in text for k in ['jananagan', 'jananayagan', 'jana nayak']): movie_key = "jananayagan"
     elif any(k in text for k in ['cool city', 'con city', 'concity']): movie_key = "concity"
-
-    if any(k in text for k in ['kgf 1', 'kgf1']):
-        await update.message.reply_text("🎬 *KGF Chapter 1* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
-        return
-    elif any(k in text for k in ['kgf 2', 'kgf2']):
-        await update.message.reply_text("🎬 *KGF Chapter 2* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
-        return
+    # Search Keywords for Gatta Kusthi 2
+    elif any(k in text for k in ['gatta', 'kusthi', 'kusti', 'gatta kusthi', 'ಗಟ್ಟಾ ಕುಸ್ತಿ']): movie_key = "gattakusthi2"
 
     if movie_key:
         await update.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard(movie_key)))
@@ -425,9 +450,16 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
         elif movie_key == "concity":
             if selected_lang == "kannada": await send_con_city(query.message.reply_photo)
             else: await query.message.reply_text("❌ *Movie not uploaded yet in this language.*", parse_mode="Markdown")
+        elif movie_key == "gattakusthi2":
+            if selected_lang == "kannada": await send_gattakusthi2(query.message.reply_photo)
+            else: await query.message.reply_text("❌ *Movie not uploaded yet in this language.*", parse_mode="Markdown")
+    
     elif data.startswith("lang_"):
         await show_language_movies(query, data.split("_")[1])
+    
+    # Direct Movie Buttons
     elif data == "show_karavali": await send_karavali(query.message.reply_photo)
+    elif data == "show_gattakusthi2": await send_gattakusthi2(query.message.reply_photo)
     elif data == "show_jananayagan_select":
         keyboard = [[InlineKeyboardButton("Telugu", callback_data="show_jananayagan_telugu"), InlineKeyboardButton("Tamil", callback_data="show_jananayagan_tamil")]]
         await query.message.reply_text("Select Version:", reply_markup=InlineKeyboardMarkup(keyboard))
