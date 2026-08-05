@@ -6,7 +6,7 @@ from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppI
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
 # 🔑 API Token
-TOKEN = '8921935217:AAESIj6KCCcIzmvdJWSeqNYTyEbeH3S44k4'
+TOKEN = '8921935217:AAFHPRRhrAoMxwH63HxIAW-milsdmU7Ac3Q'
 
 # 👤 Admin ID
 ADMIN_ID = 8272078292
