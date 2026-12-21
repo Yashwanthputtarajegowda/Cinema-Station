@@ -4,11 +4,27 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import catalogue
 
-from .common import LANGUAGES, deliver_movie, esc
+from .common import LANGUAGES, deliver_movie, esc, quality_reply
 
 
 async def handle_message(update, context):
     text = update.message.text or ""
+
+    if text.strip().isdigit() and context is not None:
+        last = context.user_data.get("last")
+        if last:
+            lang, movie_id = last
+            movie = catalogue.get_movie(lang, movie_id)
+            if movie:
+                count = len(movie.get("qualities", []))
+                reply = quality_reply(movie, int(text.strip()))
+                if reply:
+                    await update.message.reply_text(reply)
+                else:
+                    await update.message.reply_text(
+                        f"Send a number from 1 to {count}.")
+                return
+
     try:
         hits = catalogue.find_by_name(text)
         chosen = (context.user_data.get("lang") if context is not None else None)
@@ -32,6 +48,8 @@ async def handle_message(update, context):
 
     if len(hits) == 1:
         lang, movie = hits[0]
+        if context is not None:
+            context.user_data["last"] = (lang, movie["id"])
         await deliver_movie(context.bot, update.effective_chat.id, lang, movie)
         return
 

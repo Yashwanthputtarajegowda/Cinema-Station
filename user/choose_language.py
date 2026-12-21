@@ -4,7 +4,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import catalogue
 
-from .common import LANGUAGES, deliver_movie, esc, language_keyboard
+from .common import LANGUAGES, deliver_movie, esc, language_keyboard, quality_reply
 
 
 async def show_language_movies(query, lang):
@@ -50,6 +50,20 @@ async def handle_callback(update, context):
     await query.answer()
     data = query.data or ""
 
+    if data.startswith("q_"):
+        rest = data[len("q_"):]
+        lang, _, tail = rest.partition("_")
+        movie_id, _, number = tail.rpartition("_")
+        movie = catalogue.get_movie(lang, movie_id) if lang in LANGUAGES else None
+        text = quality_reply(movie, int(number)) if movie and number.isdigit() else None
+        if text:
+            if context is not None:
+                context.user_data["last"] = (lang, movie_id)
+            await query.message.reply_text(text)
+        else:
+            await query.message.reply_text("That link is not there any more.")
+        return
+
     if data == "open_language_menu":
         await query.message.reply_text(
             "<b>Select Language</b>", reply_markup=InlineKeyboardMarkup(language_keyboard()),
@@ -92,4 +106,5 @@ async def handle_callback(update, context):
             if movie:
                 if context is not None:
                     context.user_data["lang"] = lang
+                    context.user_data["last"] = (lang, movie_id)
                 await deliver_movie(context.bot, query.message.chat_id, lang, movie)

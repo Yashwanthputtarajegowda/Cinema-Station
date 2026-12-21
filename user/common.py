@@ -32,11 +32,22 @@ def language_keyboard(movie_id=""):
 
 
 def movie_keyboard(lang, movie, movie_id):
+    """One button per quality. Tapping one sends that link back as a message."""
     rows = []
-    quality_buttons = [InlineKeyboardButton(f"{q.get('icon', '')} {q['label']}".strip(), url=q["url"])
-                       for q in movie.get("qualities", [])]
-    rows.extend([quality_buttons[i:i + 1] for i in range(0, len(quality_buttons), 1)])
+    for number, quality in enumerate(movie.get("qualities", []), 1):
+        rows.append([InlineKeyboardButton(
+            f"{number}. {quality['label']}".strip(),
+            callback_data=f"q_{lang}_{movie_id}_{number}")])
     return rows
+
+
+def quality_reply(movie, number):
+    """The text sent back when a quality is chosen, or None."""
+    qualities = movie.get("qualities", [])
+    if not 1 <= number <= len(qualities):
+        return None
+    quality = qualities[number - 1]
+    return f"{quality['label']}\n{quality['url']}"
 
 
 async def deliver_movie(bot, chat_id, lang, movie):
