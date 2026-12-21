@@ -73,17 +73,29 @@ channel, so the web card shows the poster link only when it is a real image URL.
 
 ## Files
 
-- `app.py` — public bot, admin bot, mini app, admin API.
-- `catalogue.py` — Firestore storage layer and the in-memory cache.
+```
+app.py            starts the mini app server and both bots
+config.py         environment variables, nothing secret written down
+catalogue.py      Firestore storage and the cache
+web.py            the one Flask app object
 
-## Two titles per movie
+admin/
+  bot.py          wires the admin commands together
+  common.py       admin guard, draft, rulebook
+  add_movie.py    /addmovie
+  edit_movie.py   /editlink and /editmovie
+  delete_movie.py /deletemovie
+  list_movies.py  /listmovies
+  status.py       /status
+  api.py          the /admin HTTP endpoints
 
-Each document keeps `title` (English) and `title_local` (the movie's own
-script, for example ಕರಾವಳಿ). Both go into `keywords`, so a user can type the
-name in English, Kannada or Telugu and find the same film. Language names in
-the bot are shown in capitals: KANNADA, TELUGU, TAMIL, HINDI, ENGLISH.
-- `API.md` — the admin API, endpoint by endpoint.
-- `requirements.txt` — flask, python-telegram-bot, firebase-admin, gunicorn.
+user/
+  bot.py          wires the public bot together
+  common.py       keyboards and movie delivery
+  mini_app.py     the mini app page and its routes
+  choose_language.py  Choice Language and every button
+  search_movie.py     Search Movie Name
+```
 
 ## Environment variables
 

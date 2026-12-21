@@ -1,0 +1,169 @@
+"""The /addmovie flow: language, two titles, poster, then qualities one at a time."""
+
+import re
+
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, filters
+
+import catalogue
+from config import POSTER_CHANNEL_ID
+
+from .common import LANGUAGES, admin_only, draft
+
+A_LANG, A_TITLE, A_POSTER, A_LINKS = range(4)
+LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
+
+
+@admin_only
+async def a_addmovie(update, context):
+    context.user_data["draft"] = {"qualities": []}
+    await update.message.reply_text(
+        "Step 1 of 4 - send the language.\n"
+        "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
+    return A_LANG
+
+
+async def a_lang(update, context):
+    value = (update.message.text or "").strip().lower()
+    if value not in LANGUAGES:
+        await update.message.reply_text(
+            "That is not a language. Send one of: "
+            + ", ".join(l.upper() for l in LANGUAGES))
+        return A_LANG
+
+    draft(context)["language"] = value
+    await update.message.reply_text(
+        f"Language: {value.upper()}\n\n"
+        "Step 2 of 4 - send the title.\n"
+        "First line: the English title.\n"
+        "Second line: the same title in its own script.")
+    return A_TITLE
+
+
+async def a_title(update, context):
+    lines = [line.strip() for line in (update.message.text or "").splitlines() if line.strip()]
+    if not lines:
+        await update.message.reply_text("Send the title as text.")
+        return A_TITLE
+
+    data = draft(context)
+    data["title"] = lines[0]
+    data["title_local"] = lines[1] if len(lines) > 1 else ""
+    data["id"] = catalogue.slug(lines[0])
+    await update.message.reply_text(
+        f"Title: {data['title']}\n"
+        f"Local title: {data['title_local'] or '(none)'}\n"
+        f"id: {data['id']}\n\n"
+        "Step 3 of 4 - send the poster: the picture itself, or an image link.")
+    return A_POSTER
+
+
+async def a_poster(update, context):
+    data = draft(context)
+
+    if update.message.photo:
+        if not POSTER_CHANNEL_ID:
+            await update.message.reply_text(
+                "Photos need the archive channel. Send the poster as an image link instead.")
+            return A_POSTER
+        try:
+            archived = await context.bot.copy_message(
+                chat_id=POSTER_CHANNEL_ID,
+                from_chat_id=update.message.chat_id,
+                message_id=update.message.message_id)
+        except Exception as exc:
+            await update.message.reply_text(
+                f"Could not save the picture: {exc}\nSend an image link instead.")
+            return A_POSTER
+        data["poster"] = ""
+        data["poster_chat"] = POSTER_CHANNEL_ID
+        data["poster_message_id"] = archived.message_id
+        await update.message.reply_text(
+            "Poster saved.\n\nStep 4 of 4 - send quality 1: the quality text and the link, "
+            "like this\n\n720p HD | https://example.com/xxxx")
+        return A_LINKS
+
+    url = (update.message.text or "").strip()
+    if not url.startswith("http"):
+        await update.message.reply_text(
+            "Send the picture itself, or an image link that starts with http.")
+        return A_POSTER
+
+    data["poster"] = url
+    data["poster_chat"] = None
+    data["poster_message_id"] = None
+    await update.message.reply_text(
+        "Poster saved.\n\nStep 4 of 4 - send quality 1: the quality text and the link, "
+        "like this\n\n720p HD | https://example.com/xxxx")
+    return A_LINKS
+
+
+async def a_links(update, context):
+    text = (update.message.text or "").strip()
+    data = draft(context)
+
+    if text.lower().lstrip("/") == "skip":
+        if not data["qualities"]:
+            await update.message.reply_text(
+                "Send at least one quality first, like  720p HD | https://example.com/xxxx")
+            return A_LINKS
+        return await finish(update, context)
+
+    match = LINK_RE.match(text)
+    if not match:
+        await update.message.reply_text(
+            "Could not read that.\nSend the quality text and the link like this\n\n"
+            "720p HD | https://example.com/xxxx")
+        return A_LINKS
+
+    label = match.group(1)
+    data["qualities"].append({
+        "label": label,
+        "icon": "\U0001f525" if "hd" in label.lower() else "\U0001f4fa",
+        "url": match.group(2),
+    })
+    await update.message.reply_text(
+        f"Quality {len(data['qualities'])} saved: {label}\n\n"
+        "Do you have another quality? Send the quality text and link, or reply SKIP to finish.")
+    return A_LINKS
+
+
+async def finish(update, context):
+    data = draft(context)
+    try:
+        saved = catalogue.save_movie(data["language"], data)
+    except catalogue.CatalogueError as exc:
+        await update.message.reply_text(f"Not saved: {exc}")
+        return ConversationHandler.END
+
+    context.user_data.clear()
+    lines = [f"All set. {saved['title']} is saved in {saved['language'].upper()}.",
+             f"id: {saved['id']}",
+             f"qualities: {len(saved['qualities'])}"]
+    if saved.get("title_local"):
+        lines.append(f"local title: {saved['title_local']}")
+    lines += ["", "Users can find it now by typing the title."]
+    await update.message.reply_text("\n".join(lines))
+    return ConversationHandler.END
+
+
+@admin_only
+async def a_cancel(update, context):
+    context.user_data.clear()
+    await update.message.reply_text("Cancelled. Nothing was saved.")
+    return ConversationHandler.END
+
+
+def build_handler():
+    return ConversationHandler(
+        entry_points=[CommandHandler("addmovie", a_addmovie)],
+        states={
+            A_LANG: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_lang)],
+            A_TITLE: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_title)],
+            A_POSTER: [MessageHandler((filters.TEXT | filters.PHOTO) & ~filters.COMMAND, a_poster)],
+            A_LINKS: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_links),
+                      CommandHandler("skip", a_links)],
+        },
+        fallbacks=[CommandHandler("cancel", a_cancel)],
+        allow_reentry=True,
+    )
