@@ -12,7 +12,6 @@ from .search_movie import handle_message
 async def start(update, context):
     keyboard = [
         [InlineKeyboardButton("Open Cinema Mini App", web_app=WebAppInfo(url=WEB_APP_URL))],
-        [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")],
         [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")],
     ]
     await update.message.reply_text(

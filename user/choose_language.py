@@ -55,7 +55,9 @@ async def handle_callback(update, context):
             "Select Language:", reply_markup=InlineKeyboardMarkup(language_keyboard()))
 
     elif data == "prompt_search_movie":
-        await query.message.reply_text("Type the movie name in chat to search.")
+        await query.message.reply_text(
+            "Search your movie.\n\n"
+            "Type the movie name and send it - English or the movie's own script.")
 
     elif data == "show_all":
         await send_all_movies(query.message.reply_text)
@@ -85,4 +87,6 @@ async def handle_callback(update, context):
         if lang in LANGUAGES:
             movie = catalogue.get_movie(lang, movie_id)
             if movie:
+                if context is not None:
+                    context.user_data["lang"] = lang
                 await deliver_movie(context.bot, query.message.chat_id, lang, movie)
