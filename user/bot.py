@@ -1,7 +1,9 @@
 """Wires the user-facing bot together."""
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
-from telegram.ext import Application, CallbackQueryHandler, CommandHandler, MessageHandler, filters
+from telegram import LinkPreviewOptions
+from telegram.ext import (Application, CallbackQueryHandler, CommandHandler,
+                          Defaults, MessageHandler, filters)
 
 from config import TOKEN, WEB_APP_URL
 
@@ -20,7 +22,10 @@ async def start(update, context):
 
 
 def build_public_app():
-    app = Application.builder().token(TOKEN).build()
+    app = (Application.builder()
+           .token(TOKEN)
+           .defaults(Defaults(link_preview_options=LinkPreviewOptions(is_disabled=True)))
+           .build())
     app.add_handler(CommandHandler("start", start))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     app.add_handler(CallbackQueryHandler(handle_callback))
