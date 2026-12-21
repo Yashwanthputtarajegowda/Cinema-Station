@@ -37,8 +37,6 @@ def movie_keyboard(lang, movie, movie_id):
     quality_buttons = [InlineKeyboardButton(f"{q.get('icon', '')} {q['label']}".strip(), url=q["url"])
                        for q in movie.get("qualities", [])]
     rows.extend([quality_buttons[i:i + 2] for i in range(0, len(quality_buttons), 2)])
-    rows.append([InlineKeyboardButton("Choice Movie Language",
-                                      callback_data=f"change_movie_lang_{movie_id}")])
     return rows
 
 
