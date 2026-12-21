@@ -20,9 +20,9 @@ def _listing(lang):
 
     lines = [f"{lang.upper()} - {len(items)} movie{'s' if len(items) != 1 else ''}", ""]
     for number, movie in enumerate(items, 1):
-        qualities = ", ".join(q.get("label", "") for q in movie.get("qualities", []))
-        name = movie.get("title", "Untitled")
-        lines.append(f"{number}. {name}" + (f"  -  {qualities}" if qualities else ""))
+        count = len(movie.get("qualities", []))
+        lines.append(f"{number}. {movie.get('title', 'Untitled')}  -  {count} link"
+                     f"{'s' if count != 1 else ''}")
     return "\n".join(lines)
 
 

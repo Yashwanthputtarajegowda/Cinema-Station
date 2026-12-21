@@ -17,77 +17,79 @@ an assistant.
 
 WHAT A MOVIE IS
   One movie lives inside one language folder. The same film can exist in
-  several folders, each with its own title, poster and links.
+  several folders, each with its own titles, poster and links.
 
-ADD A MOVIE - send /addmovie, or just /start
-  Step 1  language    one word:
-                      KANNADA, ENGLISH, TELUGU, TAMIL, HINDI, MALAYALAM,
-                      MARATHI, BENGALI, GUJARATI, PUNJABI, ODIA, ASSAMESE,
-                      URDU, BHOJPURI
-  Step 2  title       three lines in ONE message, all required:
-                        first line  = the English title
-                        second line = the same title in its own script
-                        third line  = the print or version, for example
-                                      HD Rip, Kannada Dubbed, Theatre Print
-                      a user can search in any of the three
-  Step 3  poster      the picture itself, or an image link starting with http
-  Step 4  qualities   LABEL | LINK, one quality per line
-                      the label is free text - write whatever the quality is
-                      called, there is no fixed list of qualities
-                      send one line, or several lines in one message
-                      reply SKIP when there are no more
+THE THREE TITLES
+  title        the English title
+  title_local  the same title in its own script
+  title_tag    the print or version, for example HD Rip or Kannada Dubbed
+  a user can search in any of the three
 
-  A quality line is the label first, a pipe, then the link:
-        <label> | https://example.com/xxxx
+ADD A MOVIE - /addmovie, or just /start
+  Step 1 of 4  language   one word:
+                          KANNADA, ENGLISH, TELUGU, TAMIL, HINDI, MALAYALAM,
+                          MARATHI, BENGALI, GUJARATI, PUNJABI, ODIA, ASSAMESE,
+                          URDU, BHOJPURI
+  Step 2 of 4  title      three lines in ONE message, all required:
+                            first line  = the English title
+                            second line = the same title in its own script
+                            third line  = the print or version
+  Step 3 of 4  poster     the picture itself, or an image link starting with http
+  Step 4 of 4  links      LABEL | LINK, one quality per line
+                          the label is free text, there is no fixed list
+                          send one line, or several lines in one message
+                          reply SKIP when there are no more
+  at least one link is required. SKIP, DONE and NO all mean "no more links".
+  the bot then answers: All set. <title> is saved in <LANGUAGE>. with the id
 
-  At least one quality is required. SKIP saves the movie and prints its id.
-  SKIP, DONE and NO all mean "no more qualities".
+SEE ONE MOVIE - /moviedetails
+  Step 1 of 2  language   one word
+  Step 2 of 2  movie      the movie id, or any of its titles
+  the bot prints the three titles, the id, where the poster comes from, and
+  every quality link numbered
+  one line: /moviedetails <LANGUAGE> <movie id or title>
 
-WHAT THE BOT REPLIES
-  after step 1     Language: KANNADA, then the step 2 prompt
-  after step 2     Title, Local title, and the id it will use
-  after step 3     Poster saved, then the step 4 prompt
-  after qualities  Quality N saved: LABEL, then "Is that all, or are there more?"
-  after SKIP       All set. <title> is saved in <LANGUAGE>. with the id
+LIST MOVIES - /listmovies
+  Step 1 of 2  language   one word
+  the bot answers: <LANGUAGE> - N movies, then each name with its link count
+  one line: /listmovies <LANGUAGE>
+
+ADD ONE QUALITY LINK - /addlink
+  Step 1 of 3  language   one word
+  Step 2 of 3  movie      the movie id, or any of its titles
+  Step 3 of 3  link       LABEL | LINK
+  the bot answers: Added. <title> (<LANGUAGE>) now has N links.
+  one line: /addlink <LANGUAGE> <movie id> LABEL | LINK
 
 REPLACE ONE QUALITY LINK - /editlink
-  Step 1 of 4  language    one word, as above
-  Step 2 of 4  movie       the movie id, or the title
-  Step 3 of 4  number      which link to replace; the bot lists them numbered
-  Step 4 of 4  new value   LABEL | LINK, replaces the label and the link
+  Step 1 of 4  language   one word
+  Step 2 of 4  movie      the movie id, or any of its titles
+  Step 3 of 4  number     which link to replace; the bot lists them numbered
+  Step 4 of 4  new value  LABEL | LINK, replaces the label and the link
   the bot answers: Updated. Link N of <title> (LANGUAGE) is now: LABEL -> LINK
-
-  the same thing in one line, for an assistant:
-  /editlink <LANGUAGE> <movie id> <number> LABEL | LINK
+  one line: /editlink <LANGUAGE> <movie id> <number> LABEL | LINK
 
 CHANGE A TITLE OR THE POSTER - /editmovie
-  Step 1 of 4  language    one word, as above
-  Step 2 of 4  movie       the movie id, or the title
-  Step 3 of 4  what        title or poster - only these two
+  Step 1 of 4  language   one word
+  Step 2 of 4  movie      the movie id, or any of its titles
+  Step 3 of 4  what       title or poster - only these two
   Step 4 of 4  new value
-               for title: three lines in ONE message
-                 first line  = the English title
-                 second line = the same title in its own script
-                 third line  = the print or version
+               for title: three lines in ONE message, as above
                for poster: the picture itself, or an image link
   the bot answers: Updated. <LANGUAGE>/<movie id> is now: with the new values
-
-  quality links are not changed here - use /editlink for those
+  quality links are not changed here - use /addlink or /editlink
 
 DELETE ONE LANGUAGE - /deletemovie
-  Step 1 of 3  language    one word, as above
-  Step 2 of 3  movie       the movie id, or the title
-  Step 3 of 3  confirm     send yes
-  the bot shows what will go before you confirm: the three titles, the
-  number of links, and the poster
-  it deletes the document, every quality link, the titles, and the archived
-  poster message in the channel. The channel itself is not touched.
+  Step 1 of 3  language   one word
+  Step 2 of 3  movie      the movie id, or any of its titles
+  Step 3 of 3  confirm    send yes
+  the bot shows what will go first: the three titles, the link count, the poster
+  it removes the document, every link, and the archived poster message in the
+  channel. The channel itself is not touched.
+  one line: /deletemovie <LANGUAGE> <movie id> yes
 
-CHECK
-  /listmovies                asks for the language, then lists it
-  /listmovies <LANGUAGE>     lists it straight away
-  the list shows how many movies that folder has, each name, and its qualities
-  /status                    storage backend and how many movies per folder"""
+STATUS - /status
+  the storage backend and how many movies each language folder holds"""
 
 
 def rulebook_text():

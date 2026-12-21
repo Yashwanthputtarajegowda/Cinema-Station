@@ -267,6 +267,36 @@ def update_movie(lang, movie_id, patch):
     return movie
 
 
+def add_link(lang, movie_id, label, url):
+    """Add one more quality link to a movie that already exists."""
+    _require()
+    movie = get_movie(lang, movie_id)
+    if not movie:
+        raise CatalogueError(f"{movie_id} is not in the {lang} folder")
+
+    label = (label or "").strip()
+    url = (url or "").strip()
+    if not label:
+        raise CatalogueError("the link needs a label")
+    if not url.startswith("http"):
+        raise CatalogueError("the link must start with http")
+
+    qualities = list(movie.get("qualities") or [])
+    if any(q.get("url") == url for q in qualities):
+        raise CatalogueError("that link is already on this movie")
+    qualities.append({"label": label,
+                      "icon": "\U0001f525" if "hd" in label.lower() else "\U0001f4fa",
+                      "url": url})
+
+    movie = dict(movie, qualities=qualities, updated_at=time.time())
+    try:
+        _col(lang).document(movie_id).set(movie)
+    except Exception as exc:
+        raise CatalogueError(f"Firestore write failed: {exc}")
+    invalidate(lang)
+    return movie
+
+
 def update_link(lang, movie_id, index, url, label=None):
     """Replace one quality link by its 1-based position, and its label if given."""
     _require()
