@@ -19,7 +19,7 @@ async def handle_message(update, context):
                 count = len(movie.get("qualities", []))
                 reply = quality_reply(movie, int(text.strip()))
                 if reply:
-                    await update.message.reply_text(reply)
+                    await update.message.reply_text(reply, disable_web_page_preview=True)
                 else:
                     await update.message.reply_text(
                         f"Send a number from 1 to {count}.")

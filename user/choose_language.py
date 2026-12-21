@@ -59,7 +59,7 @@ async def handle_callback(update, context):
         if text:
             if context is not None:
                 context.user_data["last"] = (lang, movie_id)
-            await query.message.reply_text(text)
+            await query.message.reply_text(text, disable_web_page_preview=True)
         else:
             await query.message.reply_text("That link is not there any more.")
         return

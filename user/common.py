@@ -62,5 +62,6 @@ async def deliver_movie(bot, chat_id, lang, movie):
     caption += "\n\nSelect quality:"
 
     await bot.send_message(chat_id=chat_id, text=caption, parse_mode="HTML",
+                           disable_web_page_preview=True,
                            reply_markup=InlineKeyboardMarkup(
                                movie_keyboard(lang, movie, movie.get("id"))))
