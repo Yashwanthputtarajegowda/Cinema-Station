@@ -346,7 +346,9 @@ def language_keyboard(movie_id=""):
         mark = "\u2714\ufe0f" if lang in present else "\u274c"
         cells.append(InlineKeyboardButton(f"{lang.upper()} {mark}",
                                           callback_data=f"movielang_{movie_id}_{lang}"))
-    return [cells[0:2], cells[2:4], [cells[4], InlineKeyboardButton("All Movies", callback_data="show_all")]]
+    rows = [cells[i:i + 2] for i in range(0, len(cells), 2)]
+    rows.append([InlineKeyboardButton("All Movies", callback_data="show_all")])
+    return rows
 
 
 def movie_keyboard(lang, movie, movie_id):
@@ -516,7 +518,7 @@ RULEBOOK = """CINEMA STATION ADMIN - INSTRUCTIONS
 Text only, no buttons. Send one message per step.
 
 ADD A MOVIE - /addmovie
-  Step 1 of 4   language    KANNADA, TELUGU, TAMIL, HINDI or ENGLISH
+  Step 1 of 4   language    one of: {LANGUAGES}
   Step 2 of 4   title       first line: English title
                             second line: the same title in its own script
   Step 3 of 4   poster      send the picture itself, or an image link
@@ -581,7 +583,8 @@ def _preview_text(draft):
 
 @admin_only
 async def a_start(update, context):
-    await update.message.reply_text(RULEBOOK)
+    await update.message.reply_text(
+        RULEBOOK.replace("{LANGUAGES}", ", ".join(l.upper() for l in LANGUAGES)))
 
 
 @admin_only

@@ -19,7 +19,9 @@ import re
 import threading
 import time
 
-LANGUAGES = ["kannada", "telugu", "tamil", "hindi", "english"]
+LANGUAGES = ["kannada", "english", "telugu", "tamil", "hindi", "malayalam",
+             "marathi", "bengali", "gujarati", "punjabi", "odia", "assamese",
+             "urdu", "bhojpuri"]
 ROOT = "languages"
 SUB = "movies"
 CACHE_TTL = 60
