@@ -7,7 +7,7 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 
 import catalogue
 
-from .common import LANGUAGES, LINK_RE, admin_only, find_movie
+from .common import LANGUAGES, LANGUAGE_LINES, LINK_RE, admin_only, find_movie
 
 N_LANG, N_MOVIE, N_VALUE = range(3)
 
@@ -33,8 +33,7 @@ async def a_addlink(update, context):
 
     context.user_data["addlink"] = {}
     await update.message.reply_text(
-        "Step 1 of 3 - send the language.\n"
-        "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
+        "Step 1 of 3\nSend the language:\n" + LANGUAGE_LINES + "\n\n/cancel to stop")
     return N_LANG
 
 
@@ -46,7 +45,7 @@ async def n_lang(update, context):
         return N_LANG
     context.user_data["addlink"]["language"] = lang
     await update.message.reply_text(
-        f"Language: {lang.upper()}\n\nStep 2 of 3 - send the movie id, or the movie title.")
+        "Step 2 of 3\nSend the movie id, or the movie title.")
     return N_MOVIE
 
 
@@ -63,8 +62,9 @@ async def n_movie(update, context):
     context.user_data["addlink"]["movie"] = movie
     count = len(movie.get("qualities", []))
     await update.message.reply_text(
-        f"{movie['title']} in {lang.upper()} has {count} link(s) now.\n\n"
-        "Step 3 of 3 - send the new link as:\n\nLABEL | LINK")
+        "Step 3 of 3\n"
+        "Send the new link:\n\n"
+        "LABEL | LINK")
     return N_VALUE
 
 

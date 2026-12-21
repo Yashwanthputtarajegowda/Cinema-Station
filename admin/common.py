@@ -8,6 +8,7 @@ import catalogue
 from config import ADMIN_ID
 
 LANGUAGES = catalogue.LANGUAGES
+LANGUAGE_LINES = "\n".join(l.upper() for l in LANGUAGES)
 LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
 
 RULEBOOK = """CINEMA STATION ADMIN - INSTRUCTIONS

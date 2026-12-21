@@ -9,16 +9,23 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 
 import catalogue
 
-from .common import LANGUAGES, admin_only, draft, rulebook_text
+from .common import LANGUAGES, LANGUAGE_LINES, admin_only, draft, rulebook_text
 
 A_LANG, A_TITLE, A_LINKS = range(3)
 FINISH_WORDS = {"skip", "done", "no", "no more", "finished", "stop"}
 LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
 
-STEP1 = ("Step 1 of 3 - send the language.\n"
-         "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
+STEP1 = ("Step 1 of 3\n"
+         "Send the language:\n" + LANGUAGE_LINES + "\n\n/cancel to stop")
 
-STEP3 = ("Step 3 of 3 - send the quality links.\n\n"
+STEP2 = ("Step 2 of 3\n"
+         "Send the title, three lines:\n"
+         "1. the English title\n"
+         "2. the same title in its own script\n"
+         "3. the print or version")
+
+STEP3 = ("Step 3 of 3\n"
+         "Send the quality links:\n\n"
          "LABEL | LINK\n\n"
          "One quality per line. Send as many as the movie has, then reply SKIP.")
 
@@ -48,23 +55,14 @@ async def a_lang(update, context):
         return A_LANG
 
     draft(context)["language"] = value
-    await update.message.reply_text(
-        f"Language: {value.upper()}\n\n"
-        "Step 2 of 3 - send the title, three lines in ONE message:\n"
-        "first line  = the English title\n"
-        "second line = the same title in its own script\n"
-        "third line  = the print or version, for example HD Rip or Kannada Dubbed")
+    await update.message.reply_text(STEP2)
     return A_TITLE
 
 
 async def a_title(update, context):
     lines = [line.strip() for line in (update.message.text or "").splitlines() if line.strip()]
     if len(lines) < 3:
-        await update.message.reply_text(
-            "Three lines are needed, in one message:\n\n"
-            "first line  = the English title\n"
-            "second line = the same title in its own script\n"
-            "third line  = the print or version")
+        await update.message.reply_text(STEP2)
         return A_TITLE
 
     data = draft(context)
@@ -72,11 +70,7 @@ async def a_title(update, context):
     data["title_local"] = lines[1]
     data["title_tag"] = lines[2]
     data["id"] = catalogue.slug(lines[0])
-    await update.message.reply_text(
-        f"Title: {data['title']}\n"
-        f"Local title: {data['title_local']}\n"
-        f"Tag: {data['title_tag']}\n"
-        f"id: {data['id']}\n\n" + STEP3, disable_web_page_preview=True)
+    await update.message.reply_text(STEP3, disable_web_page_preview=True)
     return A_LINKS
 
 

@@ -8,7 +8,7 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 
 import catalogue
 
-from .common import LANGUAGES, admin_only
+from .common import LANGUAGES, LANGUAGE_LINES, admin_only
 
 L_LANG = 0
 
@@ -41,8 +41,7 @@ async def a_list(update, context):
         return ConversationHandler.END
 
     await update.message.reply_text(
-        "Step 1 of 2 - send the language.\n"
-        "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
+        "Step 1 of 2\nSend the language:\n" + LANGUAGE_LINES + "\n\n/cancel to stop")
     return L_LANG
 
 

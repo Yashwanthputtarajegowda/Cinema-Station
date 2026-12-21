@@ -8,13 +8,12 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 
 import catalogue
 
-from .common import LANGUAGES, LINK_RE, admin_only, find_movie
+from .common import LANGUAGES, LANGUAGE_LINES, LINK_RE, admin_only, find_movie
 
 E_LANG, E_MOVIE, E_LINK, E_VALUE = range(4)
 M_LANG, M_MOVIE, M_TITLE = range(4, 7)
 
-LANGUAGE_PROMPT = ("send the language.\n"
-                   "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
+LANGUAGE_PROMPT = "Send the language:\n" + LANGUAGE_LINES + "\n\n/cancel to stop"
 
 
 def _links_text(movie):
@@ -44,7 +43,7 @@ async def a_editlink(update, context):
         return ConversationHandler.END
 
     context.user_data["edit"] = {}
-    await update.message.reply_text("Step 1 of 4 - " + LANGUAGE_PROMPT)
+    await update.message.reply_text("Step 1 of 4\n" + LANGUAGE_PROMPT)
     return E_LANG
 
 
@@ -57,8 +56,8 @@ async def e_lang(update, context):
 
     context.user_data["edit"]["language"] = value
     await update.message.reply_text(
-        f"Language: {value.upper()}\n\n"
-        "Step 2 of 4 - send the movie id, or the movie title.")
+        "Step 2 of 4\n"
+        "Send the movie id, or the movie title.")
     return E_MOVIE
 
 
@@ -77,7 +76,7 @@ async def e_movie(update, context):
     await update.message.reply_text(
         f"{movie['title']} in {lang.upper()} has {count} link(s):\n\n"
         + _links_text(movie)
-        + "\n\nStep 3 of 4 - send the number of the link you want to replace.",
+        + "\n\nStep 3 of 4\nSend the number of the link you want to replace.",
         disable_web_page_preview=True)
     return E_LINK
 
@@ -96,8 +95,9 @@ async def e_link(update, context):
     data["number"] = number
     current = movie["qualities"][number - 1]
     await update.message.reply_text(
-        f"Link {number} is currently:\n{current['label']}  ->  {current['url']}\n\n"
-        "Step 4 of 4 - send the new label and link for it:\n\nLABEL | LINK",
+        f"Step 4 of 4\n"
+        f"Send the new label and link for link {number}:\n\n"
+        "LABEL | LINK",
         disable_web_page_preview=True)
     return E_VALUE
 
@@ -143,7 +143,7 @@ async def a_editmovie(update, context):
         return ConversationHandler.END
 
     context.user_data["edit"] = {}
-    await update.message.reply_text("Step 1 of 3 - " + LANGUAGE_PROMPT)
+    await update.message.reply_text("Step 1 of 3\n" + LANGUAGE_PROMPT)
     return M_LANG
 
 
@@ -156,8 +156,8 @@ async def m_lang(update, context):
 
     context.user_data["edit"]["language"] = value
     await update.message.reply_text(
-        f"Language: {value.upper()}\n\n"
-        "Step 2 of 3 - send the movie id, or the movie title.")
+        "Step 2 of 3\n"
+        "Send the movie id, or the movie title.")
     return M_MOVIE
 
 
@@ -173,14 +173,11 @@ async def m_movie(update, context):
 
     context.user_data["edit"]["movie"] = movie
     await update.message.reply_text(
-        f"{movie['title']} in {lang.upper()}\n\n"
-        f"title: {movie.get('title', '')}\n"
-        f"local title: {movie.get('title_local', '')}\n"
-        f"tag: {movie.get('title_tag') or '(none)'}\n\n"
-        "Step 3 of 3 - send the new title, three lines in ONE message:\n"
-        "first line  = the English title\n"
-        "second line = the same title in its own script\n"
-        "third line  = the print or version")
+        "Step 3 of 3\n"
+        "Send the new title, three lines:\n"
+        "1. the English title\n"
+        "2. the same title in its own script\n"
+        "3. the print or version")
     return M_TITLE
 
 

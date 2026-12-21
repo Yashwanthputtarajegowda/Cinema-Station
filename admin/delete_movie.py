@@ -6,7 +6,7 @@
 from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, filters
 
 import catalogue
-from .common import LANGUAGES, admin_only, find_movie
+from .common import LANGUAGES, LANGUAGE_LINES, admin_only, find_movie
 
 D_LANG, D_MOVIE, D_CONFIRM = range(3)
 
@@ -39,8 +39,7 @@ async def a_delete(update, context):
 
     context.user_data["delete"] = {}
     await update.message.reply_text(
-        "Step 1 of 3 - send the language.\n"
-        "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
+        "Step 1 of 3\nSend the language:\n" + LANGUAGE_LINES + "\n\n/cancel to stop")
     return D_LANG
 
 
@@ -53,8 +52,8 @@ async def d_lang(update, context):
 
     context.user_data["delete"]["language"] = value
     await update.message.reply_text(
-        f"Language: {value.upper()}\n\n"
-        "Step 2 of 3 - send the movie id, or the movie title.")
+        "Step 2 of 3\n"
+        "Send the movie id, or the movie title.")
     return D_MOVIE
 
 
@@ -70,9 +69,10 @@ async def d_movie(update, context):
 
     context.user_data["delete"]["movie"] = movie
     await update.message.reply_text(
-        f"About to delete this from {lang.upper()} only:\n\n"
-        + _what_will_go(movie)
-        + "\n\nStep 3 of 3 - send yes to delete, or anything else to cancel.")
+        "Step 3 of 3\n"
+        "Send yes to delete, or anything else to cancel.\n\n"
+        f"{movie['title']} in {lang.upper()}\n"
+        f"links: {len(movie.get('qualities', []))}")
     return D_CONFIRM
 
 

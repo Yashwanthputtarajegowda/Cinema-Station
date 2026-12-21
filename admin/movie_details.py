@@ -7,7 +7,7 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 
 import catalogue
 
-from .common import LANGUAGES, admin_only, find_movie
+from .common import LANGUAGES, LANGUAGE_LINES, admin_only, find_movie
 
 G_LANG, G_MOVIE = range(2)
 
@@ -44,8 +44,7 @@ async def a_details(update, context):
 
     context.user_data["details"] = {}
     await update.message.reply_text(
-        "Step 1 of 2 - send the language.\n"
-        "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
+        "Step 1 of 2\nSend the language:\n" + LANGUAGE_LINES + "\n\n/cancel to stop")
     return G_LANG
 
 
@@ -57,7 +56,7 @@ async def g_lang(update, context):
         return G_LANG
     context.user_data["details"]["language"] = lang
     await update.message.reply_text(
-        f"Language: {lang.upper()}\n\nStep 2 of 2 - send the movie id, or the movie title.")
+        "Step 2 of 2\nSend the movie id, or the movie title.")
     return G_MOVIE
 
 
