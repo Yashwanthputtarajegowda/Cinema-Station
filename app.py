@@ -435,8 +435,7 @@ def admin_only(func):
             print(f"Blocked admin command from user {user_id} (ADMIN_ID is {ADMIN_ID})")
             try:
                 await update.effective_message.reply_text(
-                    f"Not authorised.\n\nYour Telegram id is {user_id}.\n"
-                    f"If you are the admin, set ADMIN_ID = {user_id} in Render and redeploy."
+                    f"Not authorised.\n\nYour Telegram id is {user_id}."
                 )
             except Exception:
                 pass
