@@ -511,35 +511,43 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
 A_LANG, A_TITLE, A_LOCAL, A_POSTER, A_LINKS, A_CONFIRM = range(6)
 LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
 
-RULEBOOK = """CINEMA STATION ADMIN
+RULEBOOK = """CINEMA STATION ADMIN - INSTRUCTIONS
 
-LANGUAGE FOLDERS: KANNADA, TELUGU, TAMIL, HINDI, ENGLISH
-Each folder is separate. Deleting in one never touches another.
+Send one message per step. Everything below works from a phone or from an
+assistant.
+
+WHAT A MOVIE NEEDS
+  poster        the poster picture, or an image link
+  title         the title in English
+  local title   the same title in its own script, or /skip
+  qualities     one line per quality:  LABEL | LINK
+                for example   720p HD | https://example.com/xxxx
+                send as many lines as there are qualities
 
 ADD A MOVIE - /addmovie
-  language    KANNADA
-  title       Karavali
-  local title ಕರಾವಳಿ          (or /skip)
-  poster      send the photo, or a link
-  links       720p HD | https://1024terabox.com/s/xxxx
-  then /done and Save.
+  Step 1 of 5   language     KANNADA, TELUGU, TAMIL, HINDI or ENGLISH
+  Step 2 of 5   title        English title
+  Step 3 of 5   local title  title in its own script, or /skip
+  Step 4 of 5   poster       send the picture, or an image link
+  Step 5 of 5   qualities    LABEL | LINK one per line, then /done
+  Then press Save.
 
-REPLACE ONE LINK
-  /editlink KANNADA karavali 2 https://1024terabox.com/s/new
+REPLACE ONE QUALITY LINK
+  /editlink <LANGUAGE> <movie id> <number> <new link>
+  The number is the position of that quality on the movie.
 
-RENAME, POSTER OR TRAILER
-  /editmovie KANNADA karavali title Karavali (2026)
+CHANGE A TITLE OR THE POSTER
+  /editmovie <LANGUAGE> <movie id> <field> <value>
+  fields: title, title_local, poster, trailer
 
-DELETE - one language only
-  /deletemovie KANNADA karavali
-  then the same line with  yes
+DELETE
+  /deletemovie <LANGUAGE> <movie id>
+  then the same line with  yes  at the end.
 
-SEE
-  /listmovies            every folder
-  /listmovies KANNADA    one folder
-  /status                storage and counts
-
-API for the assistant: see API.md, every call needs ?key=<ADMIN_API_KEY>"""
+CHECK
+  /listmovies               everything
+  /listmovies <LANGUAGE>    one language
+  /status                   counts"""
 
 
 def is_admin(update):
@@ -625,8 +633,7 @@ async def a_title(update, context):
     draft["id"] = catalogue.slug(title)
     await update.message.reply_text(
         f"Title: {title}\nid will be: {draft['id']}\n\n"
-        "Step 3 of 5 - send the title in the movie's own script, for example "
-        "\u0c95\u0cb0\u0cbe\u0cb5\u0cb3\u0cbf\n"
+        "Step 3 of 5 - send the title in the movie's own script.\n"
         "Users can then search in either language. Send /skip if there is none.")
     return A_LOCAL
 
@@ -664,9 +671,7 @@ async def a_poster(update, context):
         draft["poster"] = ""
         draft["poster_chat"] = POSTER_CHANNEL_ID
         draft["poster_message_id"] = archived.message_id
-        await update.message.reply_text(
-            "Poster archived. Its message id is %d - it will not break if anything "
-            "in Telegram is deleted." % archived.message_id)
+        await update.message.reply_text("Poster saved.")
         return await _ask_links(update, context)
 
     url = (update.message.text or "").strip()
@@ -779,9 +784,9 @@ async def a_list(update, context):
 async def a_editlink(update, context):
     if len(context.args) < 4:
         await update.message.reply_text(
-            "Usage: /editlink <language> <movie id> <number> <new link>\n"
-            "Example: /editlink kannada karavali 2 https://1024terabox.com/s/new\n\n"
-            "See the numbers with /listmovies kannada")
+            "Usage: /editlink <LANGUAGE> <movie id> <number> <new link>\n"
+            "Example: /editlink KANNADA <movie id> 2 https://example.com/new\n\n"
+            "See the ids and the numbers with /listmovies <LANGUAGE>")
         return
     lang, movie_id, number = context.args[0].lower(), context.args[1], context.args[2]
     url = context.args[3]
@@ -797,9 +802,9 @@ async def a_editlink(update, context):
 async def a_editmovie(update, context):
     if len(context.args) < 4:
         await update.message.reply_text(
-            "Usage: /editmovie <language> <movie id> <field> <value>\n"
-            "field is one of: title, poster, trailer\n"
-            "Example: /editmovie kannada karavali title Karavali (2026)")
+            "Usage: /editmovie <LANGUAGE> <movie id> <field> <value>\n"
+            "field is one of: title, title_local, poster, trailer\n"
+            "Example: /editmovie KANNADA <movie id> title New Title")
         return
     lang, movie_id, field = context.args[0].lower(), context.args[1], context.args[2].lower()
     value = " ".join(context.args[3:])
@@ -815,7 +820,7 @@ async def a_editmovie(update, context):
 async def a_delete(update, context):
     if len(context.args) < 2:
         await update.message.reply_text(
-            "Usage: /deletemovie <language> <movie id>\n"
+            "Usage: /deletemovie <LANGUAGE> <movie id>\n"
             "It deletes from that one language folder only.\n"
             "Add the word yes at the end to confirm.")
         return

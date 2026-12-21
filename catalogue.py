@@ -236,7 +236,7 @@ def update_movie(lang, movie_id, patch):
     if not movie:
         raise CatalogueError(f"{movie_id} is not in the {lang} folder")
 
-    allowed = {"title", "poster", "trailer"}
+    allowed = {"title", "title_local", "poster", "trailer"}
     changed = {}
     for key, value in (patch or {}).items():
         if key not in allowed:
