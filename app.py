@@ -508,29 +508,21 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 
 # ------------------------------------------------------------------ admin bot
-A_LANG, A_TITLE, A_LOCAL, A_POSTER, A_LINKS, A_CONFIRM = range(6)
+A_LANG, A_TITLE, A_POSTER, A_LINKS = range(4)
 LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
 
 RULEBOOK = """CINEMA STATION ADMIN - INSTRUCTIONS
 
-Send one message per step. Everything below works from a phone or from an
-assistant.
-
-WHAT A MOVIE NEEDS
-  poster        the poster picture, or an image link
-  title         the title in English
-  local title   the same title in its own script, or /skip
-  qualities     one line per quality:  LABEL | LINK
-                for example   720p HD | https://example.com/xxxx
-                send as many lines as there are qualities
+Text only, no buttons. Send one message per step.
 
 ADD A MOVIE - /addmovie
-  Step 1 of 5   language     KANNADA, TELUGU, TAMIL, HINDI or ENGLISH
-  Step 2 of 5   title        English title
-  Step 3 of 5   local title  title in its own script, or /skip
-  Step 4 of 5   poster       send the picture, or an image link
-  Step 5 of 5   qualities    LABEL | LINK one per line, then /done
-  Then press Save.
+  Step 1 of 4   language    KANNADA, TELUGU, TAMIL, HINDI or ENGLISH
+  Step 2 of 4   title       first line: English title
+                            second line: the same title in its own script
+  Step 3 of 4   poster      send the picture itself, or an image link
+  Step 4 of 4   qualities   one at a time:  LABEL | LINK
+                            after each one send another, or reply SKIP
+  SKIP saves the movie.
 
 REPLACE ONE QUALITY LINK
   /editlink <LANGUAGE> <movie id> <number> <new link>
@@ -595,58 +587,44 @@ async def a_start(update, context):
 @admin_only
 async def a_addmovie(update, context):
     context.user_data["draft"] = {"qualities": []}
-    rows = [[InlineKeyboardButton(lang.upper(), callback_data=f"alang_{lang}")]
-            for lang in LANGUAGES]
     await update.message.reply_text(
-        "Step 1 of 5 - send the language.\n"
-        "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop",
-        reply_markup=InlineKeyboardMarkup(rows))
+        "Step 1 of 4 - send the language.\n"
+        "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
     return A_LANG
 
 
 async def a_lang(update, context):
-    if update.callback_query:
-        await update.callback_query.answer()
-        value = update.callback_query.data[len("alang_"):]
-        message = update.callback_query.message
-    else:
-        value = (update.message.text or "").strip().lower()
-        message = update.message
-
+    value = (update.message.text or "").strip().lower()
     if value not in LANGUAGES:
-        await message.reply_text("That is not a language. Send one of: "
-                                 + ", ".join(l.upper() for l in LANGUAGES))
+        await update.message.reply_text(
+            "That is not a language. Send one of: "
+            + ", ".join(l.upper() for l in LANGUAGES))
         return A_LANG
 
     _draft(context)["language"] = value
-    await message.reply_text(f"Language: {value.upper()}\n\nStep 2 of 5 - send the title in English.")
+    await update.message.reply_text(
+        f"Language: {value.upper()}\n\n"
+        "Step 2 of 4 - send the title.\n"
+        "First line: the English title.\n"
+        "Second line: the same title in its own script.")
     return A_TITLE
 
 
 async def a_title(update, context):
-    title = (update.message.text or "").strip()
-    if not title:
+    lines = [line.strip() for line in (update.message.text or "").splitlines() if line.strip()]
+    if not lines:
         await update.message.reply_text("Send the title as text.")
         return A_TITLE
-    draft = _draft(context)
-    draft["title"] = title
-    draft["id"] = catalogue.slug(title)
-    await update.message.reply_text(
-        f"Title: {title}\nid will be: {draft['id']}\n\n"
-        "Step 3 of 5 - send the title in the movie's own script.\n"
-        "Users can then search in either language. Send /skip if there is none.")
-    return A_LOCAL
 
-
-async def a_local(update, context):
-    text = (update.message.text or "").strip()
     draft = _draft(context)
-    draft["title_local"] = "" if text.lower().startswith("/skip") else text
-    shown = draft["title_local"] or "(none)"
+    draft["title"] = lines[0]
+    draft["title_local"] = lines[1] if len(lines) > 1 else ""
+    draft["id"] = catalogue.slug(lines[0])
     await update.message.reply_text(
-        f"Local title: {shown}\n\n"
-        "Step 4 of 5 - send the poster as a PHOTO (archived in the private "
-        "channel), or send a link.")
+        f"Title: {draft['title']}\n"
+        f"Local title: {draft['title_local'] or '(none)'}\n"
+        f"id: {draft['id']}\n\n"
+        "Step 3 of 4 - send the poster: the picture itself, or an image link.")
     return A_POSTER
 
 
@@ -656,7 +634,7 @@ async def a_poster(update, context):
     if update.message.photo:
         if not POSTER_CHANNEL_ID:
             await update.message.reply_text(
-                "Photos need the archive channel. Send the poster as a link instead.")
+                "Photos need the archive channel. Send the poster as an image link instead.")
             return A_POSTER
         try:
             archived = await context.bot.copy_message(
@@ -665,195 +643,85 @@ async def a_poster(update, context):
                 message_id=update.message.message_id)
         except Exception as exc:
             await update.message.reply_text(
-                f"Could not save the photo to the archive channel: {exc}\n"
-                "Send the poster as a link instead.")
+                f"Could not save the picture: {exc}\nSend an image link instead.")
             return A_POSTER
         draft["poster"] = ""
         draft["poster_chat"] = POSTER_CHANNEL_ID
         draft["poster_message_id"] = archived.message_id
-        await update.message.reply_text("Poster saved.")
-        return await _ask_links(update, context)
+        await update.message.reply_text(
+            "Poster saved.\n\nStep 4 of 4 - send quality 1: the quality text and the link, "
+            "like this\n\n720p HD | https://example.com/xxxx")
+        return A_LINKS
 
     url = (update.message.text or "").strip()
     if not url.startswith("http"):
         await update.message.reply_text(
-            "Send a photo, or a link that starts with http.")
+            "Send the picture itself, or an image link that starts with http.")
         return A_POSTER
+
     draft["poster"] = url
     draft["poster_chat"] = None
     draft["poster_message_id"] = None
-    return await _ask_links(update, context)
-
-
-async def _ask_links(update, context):
     await update.message.reply_text(
-        "Step 5 of 5 - send the quality links, one per line:\n\n"
-        "720p HD | https://1024terabox.com/s/xxxx\n"
-        "480p | https://1024terabox.com/s/yyyy\n\n"
-        "Send /done when finished.")
+        "Poster saved.\n\nStep 4 of 4 - send quality 1: the quality text and the link, "
+        "like this\n\n720p HD | https://example.com/xxxx")
     return A_LINKS
 
 
 async def a_links(update, context):
-    text = update.message.text or ""
-    if text.strip().lower().startswith("/done"):
-        if not _draft(context)["qualities"]:
-            await update.message.reply_text("No links yet. Send at least one as: label | url")
-            return A_LINKS
-        buttons = [[InlineKeyboardButton("Save", callback_data="asave"),
-                    InlineKeyboardButton("Cancel", callback_data="acancel")]]
-        await update.message.reply_text(_preview_text(_draft(context)),
-                                        reply_markup=InlineKeyboardMarkup(buttons),
-                                        disable_web_page_preview=True)
-        return A_CONFIRM
-
+    text = (update.message.text or "").strip()
     draft = _draft(context)
-    added = 0
-    for line in text.splitlines():
-        match = LINK_RE.match(line)
-        if match:
-            label = match.group(1)
-            draft["qualities"].append({
-                "label": label,
-                "icon": "\U0001f525" if "hd" in label.lower() else "\U0001f4fa",
-                "url": match.group(2),
-            })
-            added += 1
 
-    if added:
+    if text.lower().lstrip("/") == "skip":
+        if not draft["qualities"]:
+            await update.message.reply_text(
+                "Send at least one quality first, like  720p HD | https://example.com/xxxx")
+            return A_LINKS
+        return await _finish(update, context)
+
+    match = LINK_RE.match(text)
+    if not match:
         await update.message.reply_text(
-            f"Added {added}. Total {len(draft['qualities'])}. Send more, or /done.")
-    else:
-        await update.message.reply_text("Could not read that. Use: label | https://link")
+            "Could not read that.\nSend the quality text and the link like this\n\n"
+            "720p HD | https://example.com/xxxx")
+        return A_LINKS
+
+    label = match.group(1)
+    draft["qualities"].append({
+        "label": label,
+        "icon": "\U0001f525" if "hd" in label.lower() else "\U0001f4fa",
+        "url": match.group(2),
+    })
+    await update.message.reply_text(
+        f"Quality {len(draft['qualities'])} saved: {label}\n\n"
+        "Do you have another quality? Send the quality text and link, or reply SKIP to finish.")
     return A_LINKS
 
 
-async def a_save(update, context):
-    query = update.callback_query
-    await query.answer()
-    if query.data == "acancel":
-        context.user_data.clear()
-        await query.message.reply_text("Cancelled. Nothing was saved.")
-        return ConversationHandler.END
-
+async def _finish(update, context):
     draft = _draft(context)
     try:
         saved = catalogue.save_movie(draft["language"], draft)
     except catalogue.CatalogueError as exc:
-        await query.message.reply_text(f"Not saved: {exc}")
+        await update.message.reply_text(f"Not saved: {exc}")
         return ConversationHandler.END
 
     context.user_data.clear()
-    await query.message.reply_text(
-        f"Saved {saved['language']}/{saved['id']}. It is live for users now.")
+    lines = [f"All set. {saved['title']} is saved in {saved['language'].upper()}.",
+             f"id: {saved['id']}",
+             f"qualities: {len(saved['qualities'])}"]
+    if saved.get("title_local"):
+        lines.append(f"local title: {saved['title_local']}")
+    lines += ["", "Users can find it now by typing the title."]
+    await update.message.reply_text("\n".join(lines))
     return ConversationHandler.END
 
 
 @admin_only
 async def a_cancel(update, context):
     context.user_data.clear()
-    await update.message.reply_text("Cancelled.")
+    await update.message.reply_text("Cancelled. Nothing was saved.")
     return ConversationHandler.END
-
-
-@admin_only
-async def a_list(update, context):
-    lang = (context.args[0].lower() if context.args else "")
-    if lang and lang not in LANGUAGES:
-        await update.message.reply_text("Unknown language. One of: " + ", ".join(LANGUAGES))
-        return
-
-    langs = [lang] if lang else LANGUAGES
-    lines = []
-    for name in langs:
-        try:
-            items = catalogue.movies(name, force=True)
-        except catalogue.CatalogueError as exc:
-            lines.append(f"{name}: {exc}")
-            continue
-        if not items:
-            lines.append(f"{name}: (empty)")
-            continue
-        lines.append(f"{name}:")
-        for movie in items:
-            lines.append(f"  {movie['id']} - {movie['title']} ({len(movie.get('qualities', []))} links)")
-    await update.message.reply_text("\n".join(lines) or "Nothing yet.")
-
-
-@admin_only
-async def a_editlink(update, context):
-    if len(context.args) < 4:
-        await update.message.reply_text(
-            "Usage: /editlink <LANGUAGE> <movie id> <number> <new link>\n"
-            "Example: /editlink KANNADA <movie id> 2 https://example.com/new\n\n"
-            "See the ids and the numbers with /listmovies <LANGUAGE>")
-        return
-    lang, movie_id, number = context.args[0].lower(), context.args[1], context.args[2]
-    url = context.args[3]
-    try:
-        movie = catalogue.update_link(lang, movie_id, number, url)
-    except catalogue.CatalogueError as exc:
-        await update.message.reply_text(f"Not changed: {exc}")
-        return
-    await update.message.reply_text(f"Link {number} of {lang}/{movie_id} is now:\n{url}")
-
-
-@admin_only
-async def a_editmovie(update, context):
-    if len(context.args) < 4:
-        await update.message.reply_text(
-            "Usage: /editmovie <LANGUAGE> <movie id> <field> <value>\n"
-            "field is one of: title, title_local, poster, trailer\n"
-            "Example: /editmovie KANNADA <movie id> title New Title")
-        return
-    lang, movie_id, field = context.args[0].lower(), context.args[1], context.args[2].lower()
-    value = " ".join(context.args[3:])
-    try:
-        movie = catalogue.update_movie(lang, movie_id, {field: value})
-    except catalogue.CatalogueError as exc:
-        await update.message.reply_text(f"Not changed: {exc}")
-        return
-    await update.message.reply_text(f"{field} of {lang}/{movie_id} is now:\n{movie.get(field) or '(empty)'}")
-
-
-@admin_only
-async def a_delete(update, context):
-    if len(context.args) < 2:
-        await update.message.reply_text(
-            "Usage: /deletemovie <LANGUAGE> <movie id>\n"
-            "It deletes from that one language folder only.\n"
-            "Add the word yes at the end to confirm.")
-        return
-
-    lang, movie_id = context.args[0].lower(), context.args[1]
-    confirmed = len(context.args) > 2 and context.args[2].lower() == "yes"
-    movie = catalogue.get_movie(lang, movie_id) if lang in LANGUAGES else None
-    if not movie:
-        await update.message.reply_text(f"{movie_id} is not in the {lang} folder.")
-        return
-
-    if not confirmed:
-        await update.message.reply_text(
-            f"About to delete {movie['title']} from {lang} only.\n"
-            f"Other languages are not touched.\n\n"
-            f"To confirm: /deletemovie {lang} {movie_id} yes")
-        return
-
-    try:
-        catalogue.delete_movie(lang, movie_id)
-    except catalogue.CatalogueError as exc:
-        await update.message.reply_text(f"Not deleted: {exc}")
-        return
-    await update.message.reply_text(f"Deleted {movie_id} from {lang}.")
-
-
-@admin_only
-async def a_status(update, context):
-    info = catalogue.status()
-    lines = [f"backend: {info['backend']}", f"error: {info['error'] or 'none'}", ""]
-    for lang, count in info["counts"].items():
-        lines.append(f"{lang}: {count}")
-    await update.message.reply_text("\n".join(lines))
 
 
 def build_admin_app():
@@ -861,15 +729,11 @@ def build_admin_app():
     admin_app.add_handler(ConversationHandler(
         entry_points=[CommandHandler("addmovie", a_addmovie)],
         states={
-            A_LANG: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_lang),
-                     CallbackQueryHandler(a_lang, pattern=r"^alang_")],
+            A_LANG: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_lang)],
             A_TITLE: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_title)],
-            A_LOCAL: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_local),
-                      CommandHandler("skip", a_local)],
             A_POSTER: [MessageHandler((filters.TEXT | filters.PHOTO) & ~filters.COMMAND, a_poster)],
             A_LINKS: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_links),
-                      CommandHandler("done", a_links)],
-            A_CONFIRM: [CallbackQueryHandler(a_save, pattern=r"^(asave|acancel)$")],
+                      CommandHandler("skip", a_links)],
         },
         fallbacks=[CommandHandler("cancel", a_cancel)],
         allow_reentry=True,
