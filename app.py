@@ -335,7 +335,7 @@ def run_flask():
 # ----------------------------------------------------------------- public bot
 def language_keyboard(movie_id=""):
     if not movie_id:
-        rows = [[InlineKeyboardButton(name.capitalize(), callback_data=f"lang_{name}")
+        rows = [[InlineKeyboardButton(name.upper(), callback_data=f"lang_{name}")
                  for name in LANGUAGES[i:i + 2]] for i in range(0, len(LANGUAGES), 2)]
         rows.append([InlineKeyboardButton("All Movies", callback_data="show_all")])
         return rows
@@ -344,7 +344,7 @@ def language_keyboard(movie_id=""):
     cells = []
     for lang in LANGUAGES:
         mark = "\u2714\ufe0f" if lang in present else "\u274c"
-        cells.append(InlineKeyboardButton(f"{lang.capitalize()} {mark}",
+        cells.append(InlineKeyboardButton(f"{lang.upper()} {mark}",
                                           callback_data=f"movielang_{movie_id}_{lang}"))
     return [cells[0:2], cells[2:4], [cells[4], InlineKeyboardButton("All Movies", callback_data="show_all")]]
 
@@ -362,7 +362,7 @@ def movie_keyboard(lang, movie, movie_id):
 
 async def deliver_movie(bot, chat_id, lang, movie):
     """Poster from the archive channel if we have one, else the link, else text."""
-    caption = f"*{movie['title']}*\nLanguage: {lang.capitalize()}\n\nSelect quality:"
+    caption = f"*{movie['title']}*\nLanguage: {lang.upper()}\n\nSelect quality:"
     keyboard = InlineKeyboardMarkup(movie_keyboard(lang, movie, movie.get("id")))
 
     if movie.get("poster_message_id"):
@@ -407,10 +407,10 @@ async def show_language_movies(query, lang):
 
     if items:
         keyboard = [[InlineKeyboardButton(m["title"], callback_data=f"show_{lang}_{m['id']}")] for m in items]
-        text = f"*Available {lang.capitalize()} Movies:*"
+        text = f"*Available {lang.upper()} Movies:*"
     else:
         keyboard = []
-        text = f"No movies added in {lang.capitalize()} yet."
+        text = f"No movies added in {lang.upper()} yet."
 
     keyboard.append([InlineKeyboardButton("Choice Language", callback_data="open_language_menu")])
     await query.message.reply_text(text=text, parse_mode="Markdown",
@@ -425,7 +425,7 @@ async def send_all_movies(send_func):
         except catalogue.CatalogueError:
             continue
         for movie in items:
-            buttons.append(InlineKeyboardButton(f"{movie['title']} ({lang.capitalize()})",
+            buttons.append(InlineKeyboardButton(f"{movie['title']} ({lang.upper()})",
                                                 callback_data=f"show_{lang}_{movie['id']}"))
     if not buttons:
         await send_func(text="No movies have been added yet.")
@@ -439,6 +439,11 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text or ""
     try:
         hits = catalogue.find_by_name(text)
+        chosen = (context.user_data.get("lang") if context is not None else None)
+        if chosen and len(hits) > 1:
+            preferred = [(lang, movie) for lang, movie in hits if lang == chosen]
+            if preferred:
+                hits = preferred
         empty = all(not catalogue.movies(lang) for lang in LANGUAGES)
     except catalogue.CatalogueError as exc:
         await update.message.reply_text(f"Catalogue unavailable: {exc}")
@@ -457,7 +462,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await deliver_movie(context.bot, update.effective_chat.id, lang, movie)
         return
 
-    buttons = [InlineKeyboardButton(lang.capitalize(), callback_data=f"show_{lang}_{movie['id']}")
+    buttons = [InlineKeyboardButton(lang.upper(), callback_data=f"show_{lang}_{movie['id']}")
                for lang, movie in hits]
     rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
     await update.message.reply_text(
@@ -478,7 +483,10 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
     elif data == "show_all":
         await send_all_movies(query.message.reply_text)
     elif data.startswith("lang_"):
-        await show_language_movies(query, data[len("lang_"):])
+        chosen = data[len("lang_"):]
+        if context is not None:
+            context.user_data["lang"] = chosen
+        await show_language_movies(query, chosen)
     elif data.startswith("change_movie_lang_"):
         movie_id = data[len("change_movie_lang_"):]
         await query.message.reply_text("Select Language:",
@@ -500,53 +508,38 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 
 # ------------------------------------------------------------------ admin bot
-A_LANG, A_TITLE, A_POSTER, A_LINKS, A_CONFIRM = range(5)
+A_LANG, A_TITLE, A_LOCAL, A_POSTER, A_LINKS, A_CONFIRM = range(6)
 LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
 
-RULEBOOK = """CINEMA STATION ADMIN - how everything works
+RULEBOOK = """CINEMA STATION ADMIN
 
-Storage: Firestore, one folder per language.
-  languages/kannada/movies/karavali
-  languages/telugu/movies/karavali
-Each folder keeps its own title, poster and links. Deleting or editing in
-one folder never touches another language.
+LANGUAGE FOLDERS: KANNADA, TELUGU, TAMIL, HINDI, ENGLISH
+Each folder is separate. Deleting in one never touches another.
 
-Languages: kannada, telugu, tamil, hindi, english
+ADD A MOVIE - /addmovie
+  language    KANNADA
+  title       Karavali
+  local title ಕರಾವಳಿ          (or /skip)
+  poster      send the photo, or a link
+  links       720p HD | https://1024terabox.com/s/xxxx
+  then /done and Save.
 
-1. ADD A MOVIE (language first)
-   /addmovie
-   then send one message per step:
-     language -> kannada
-     title    -> Karavali
-     poster   -> https://t.me/yourchannel/14
-     links    -> one per line:  720p HD | https://1024terabox.com/s/xxxx
-   send /done to preview, then press Save.
+REPLACE ONE LINK
+  /editlink KANNADA karavali 2 https://1024terabox.com/s/new
 
-2. REPLACE ONE BROKEN LINK
-   /editlink <language> <movie id> <number> <new link>
-   /editlink kannada karavali 2 https://1024terabox.com/s/new
-   The number is the order shown by /listmovies kannada.
+RENAME, POSTER OR TRAILER
+  /editmovie KANNADA karavali title Karavali (2026)
 
-3. CHANGE TITLE, POSTER OR TRAILER
-   /editmovie <language> <movie id> <field> <value>
-   /editmovie kannada karavali title Karavali (2026)
+DELETE - one language only
+  /deletemovie KANNADA karavali
+  then the same line with  yes
 
-4. DELETE - one language only
-   /deletemovie <language> <movie id>
-   then repeat with  yes  at the end to confirm.
+SEE
+  /listmovies            every folder
+  /listmovies KANNADA    one folder
+  /status                storage and counts
 
-5. SEE WHAT IS THERE
-   /listmovies            every language
-   /listmovies telugu     one language
-   /status                storage backend and counts
-
-API - the same operations, for the assistant:
-   GET    /admin/movies?lang=kannada
-   POST   /admin/movies
-   PATCH  /admin/movies/<lang>/<id>
-   PATCH  /admin/movies/<lang>/<id>/link
-   DELETE /admin/movies/<lang>/<id>
-   every call needs ?key=<ADMIN_API_KEY>"""
+API for the assistant: see API.md, every call needs ?key=<ADMIN_API_KEY>"""
 
 
 def is_admin(update):
@@ -577,6 +570,7 @@ def _preview_text(draft):
     lines = [f"language: {draft.get('language')}",
              f"id: {draft.get('id')}",
              f"title: {draft.get('title')}",
+             f"local title: {draft.get('title_local') or '(none)'}",
              f"poster: {'archive channel message ' + str(draft['poster_message_id']) if draft.get('poster_message_id') else draft.get('poster')}",
              "",
              "links:"]
@@ -593,11 +587,11 @@ async def a_start(update, context):
 @admin_only
 async def a_addmovie(update, context):
     context.user_data["draft"] = {"qualities": []}
-    rows = [[InlineKeyboardButton(lang.capitalize(), callback_data=f"alang_{lang}")]
+    rows = [[InlineKeyboardButton(lang.upper(), callback_data=f"alang_{lang}")]
             for lang in LANGUAGES]
     await update.message.reply_text(
-        "Step 1 of 4 - send the language.\n"
-        "One of: " + ", ".join(LANGUAGES) + "\n\n/cancel to stop",
+        "Step 1 of 5 - send the language.\n"
+        "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop",
         reply_markup=InlineKeyboardMarkup(rows))
     return A_LANG
 
@@ -612,11 +606,12 @@ async def a_lang(update, context):
         message = update.message
 
     if value not in LANGUAGES:
-        await message.reply_text("That is not a language. Send one of: " + ", ".join(LANGUAGES))
+        await message.reply_text("That is not a language. Send one of: "
+                                 + ", ".join(l.upper() for l in LANGUAGES))
         return A_LANG
 
     _draft(context)["language"] = value
-    await message.reply_text(f"Language: {value}\n\nStep 2 of 4 - send the title.")
+    await message.reply_text(f"Language: {value.upper()}\n\nStep 2 of 5 - send the title in English.")
     return A_TITLE
 
 
@@ -630,7 +625,20 @@ async def a_title(update, context):
     draft["id"] = catalogue.slug(title)
     await update.message.reply_text(
         f"Title: {title}\nid will be: {draft['id']}\n\n"
-        "Step 3 of 4 - send the poster as a PHOTO (it is archived in the private "
+        "Step 3 of 5 - send the title in the movie's own script, for example "
+        "\u0c95\u0cb0\u0cbe\u0cb5\u0cb3\u0cbf\n"
+        "Users can then search in either language. Send /skip if there is none.")
+    return A_LOCAL
+
+
+async def a_local(update, context):
+    text = (update.message.text or "").strip()
+    draft = _draft(context)
+    draft["title_local"] = "" if text.lower().startswith("/skip") else text
+    shown = draft["title_local"] or "(none)"
+    await update.message.reply_text(
+        f"Local title: {shown}\n\n"
+        "Step 4 of 5 - send the poster as a PHOTO (archived in the private "
         "channel), or send a link.")
     return A_POSTER
 
@@ -674,7 +682,7 @@ async def a_poster(update, context):
 
 async def _ask_links(update, context):
     await update.message.reply_text(
-        "Step 4 of 4 - send the quality links, one per line:\n\n"
+        "Step 5 of 5 - send the quality links, one per line:\n\n"
         "720p HD | https://1024terabox.com/s/xxxx\n"
         "480p | https://1024terabox.com/s/yyyy\n\n"
         "Send /done when finished.")
@@ -851,6 +859,8 @@ def build_admin_app():
             A_LANG: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_lang),
                      CallbackQueryHandler(a_lang, pattern=r"^alang_")],
             A_TITLE: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_title)],
+            A_LOCAL: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_local),
+                      CommandHandler("skip", a_local)],
             A_POSTER: [MessageHandler((filters.TEXT | filters.PHOTO) & ~filters.COMMAND, a_poster)],
             A_LINKS: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_links),
                       CommandHandler("done", a_links)],

@@ -148,7 +148,8 @@ def find_by_name(text):
         except CatalogueError:
             continue
         for movie in items:
-            keys = [movie.get("title", "").lower()] + [
+            keys = [movie.get("title", "").lower(),
+                    movie.get("title_local", "").lower()] + [
                 k.lower() for k in movie.get("keywords", [])]
             if any(key and key in text for key in keys):
                 hits.append((lang, movie))
@@ -207,12 +208,16 @@ def save_movie(lang, data):
     doc = {
         "id": movie_id,
         "title": title,
+        "title_local": (data.get("title_local") or "").strip(),
         "poster": poster,
         "poster_chat": poster_chat,
         "poster_message_id": poster_message_id,
         "trailer": (data.get("trailer") or "").strip(),
         "qualities": _clean_qualities(data.get("qualities")),
-        "keywords": [k.strip().lower() for k in (data.get("keywords") or [title.lower()]) if k.strip()],
+        "keywords": [k.strip().lower() for k in (
+            data.get("keywords")
+            or [title.lower(), (data.get("title_local") or "").strip().lower()]
+        ) if k.strip()],
         "language": lang,
         "updated_at": time.time(),
     }

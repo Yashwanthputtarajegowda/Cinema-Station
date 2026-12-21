@@ -31,6 +31,7 @@ A document is one movie in one language:
 {
   "id": "karavali",
   "title": "Karavali",
+  "title_local": "ಕರಾವಳಿ",
   "poster": "https://t.me/gowdruvlogs/14",
   "trailer": "https://youtu.be/...",
   "qualities": [
@@ -67,6 +68,7 @@ Content-Type: application/json
 {
   "language": "kannada",
   "title": "Karavali",
+  "title_local": "ಕರಾವಳಿ",
   "poster": "https://t.me/gowdruvlogs/14",
   "trailer": "https://youtu.be/DxZ2RuvRrbs",
   "keywords": ["karavali", "karvali"],
@@ -78,6 +80,8 @@ Content-Type: application/json
 ```
 
 `id` is made from the title (`karavali`); send `"id"` to force one.
+`title_local` is optional: the title in the movie's own script. Both titles are
+searchable, so a user can type `karavali` or `ಕರಾವಳಿ`.
 
 Instead of `"poster"` you may send an archived poster:
 
