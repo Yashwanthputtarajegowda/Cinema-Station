@@ -201,11 +201,6 @@ def save_movie(lang, data):
         raise CatalogueError("title is required")
 
     poster = (data.get("poster") or "").strip()
-    poster_chat = data.get("poster_chat")
-    poster_message_id = data.get("poster_message_id")
-    if not poster.startswith("http") and not (poster_chat and poster_message_id):
-        raise CatalogueError(
-            "poster needs either an http(s) link or a photo saved in the archive channel")
 
     movie_id = (data.get("id") or slug(title)).strip()
     doc = {
@@ -214,8 +209,6 @@ def save_movie(lang, data):
         "title_local": (data.get("title_local") or "").strip(),
         "title_tag": (data.get("title_tag") or "").strip(),
         "poster": poster,
-        "poster_chat": poster_chat,
-        "poster_message_id": poster_message_id,
         "qualities": _clean_qualities(data.get("qualities")),
         "keywords": [k.strip().lower() for k in (
             data.get("keywords")
@@ -240,8 +233,7 @@ def update_movie(lang, movie_id, patch):
     if not movie:
         raise CatalogueError(f"{movie_id} is not in the {lang} folder")
 
-    allowed = {"title", "title_local", "title_tag", "poster",
-               "poster_chat", "poster_message_id"}
+    allowed = {"title", "title_local", "title_tag", "poster"}
     changed = {}
     for key, value in (patch or {}).items():
         if key not in allowed:

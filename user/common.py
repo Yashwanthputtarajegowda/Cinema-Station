@@ -5,7 +5,6 @@ import html as _html
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import catalogue
-from config import POSTER_CHANNEL_ID
 
 LANGUAGES = catalogue.LANGUAGES
 
@@ -41,7 +40,7 @@ def movie_keyboard(lang, movie, movie_id):
 
 
 async def deliver_movie(bot, chat_id, lang, movie):
-    """Poster from the archive channel if we have one, else the link, else text."""
+    """Send the movie as one message: title, tag, then the quality buttons."""
     title = esc(movie.get("title", ""))
     local = esc(movie.get("title_local") or "")
     tag = esc(movie.get("title_tag") or "")
@@ -50,26 +49,7 @@ async def deliver_movie(bot, chat_id, lang, movie):
     if tag:
         caption += f"\n{tag}"
     caption += "\n\nSelect quality:"
-    keyboard = InlineKeyboardMarkup(movie_keyboard(lang, movie, movie.get("id")))
-
-    if movie.get("poster_message_id"):
-        try:
-            await bot.copy_message(
-                chat_id=chat_id,
-                from_chat_id=movie.get("poster_chat") or POSTER_CHANNEL_ID,
-                message_id=movie["poster_message_id"],
-                caption=caption, parse_mode="HTML", reply_markup=keyboard)
-            return
-        except Exception as exc:
-            print("copy_message failed, falling back:", exc)
-
-    if (movie.get("poster") or "").startswith("http"):
-        try:
-            await bot.send_photo(chat_id=chat_id, photo=movie["poster"], caption=caption,
-                                 parse_mode="Markdown", reply_markup=keyboard)
-            return
-        except Exception as exc:
-            print("send_photo failed, falling back to text:", exc)
 
     await bot.send_message(chat_id=chat_id, text=caption, parse_mode="HTML",
-                           reply_markup=keyboard)
+                           reply_markup=InlineKeyboardMarkup(
+                               movie_keyboard(lang, movie, movie.get("id"))))

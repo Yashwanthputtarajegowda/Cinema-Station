@@ -148,7 +148,6 @@ def _cards():
             tag = movie.get("title_tag") or ""
             cards.append(
                 f'    <div class="movie-card" data-category="{lang}" data-title="{title}">\n'
-                f'        <img src="{movie.get("poster", "")}" class="poster" alt="{title}">\n'
                 f'        <div class="details">\n'
                 f'            <div class="title">{title}</div>\n'
                 f'            <div class="meta"><span>{lang.upper()}{" - " + tag if tag else ""}</span></div>\n'

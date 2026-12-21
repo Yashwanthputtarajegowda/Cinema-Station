@@ -8,12 +8,10 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 
 import catalogue
 
-from config import POSTER_CHANNEL_ID
-
 from .common import LANGUAGES, LINK_RE, admin_only, find_movie
 
 E_LANG, E_MOVIE, E_LINK, E_VALUE = range(4)
-M_LANG, M_MOVIE, M_FIELD, M_TITLE, M_POSTER = range(4, 9)
+M_LANG, M_MOVIE, M_TITLE = range(4, 7)
 
 LANGUAGE_PROMPT = ("send the language.\n"
                    "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
@@ -141,7 +139,7 @@ async def a_editmovie(update, context):
         return ConversationHandler.END
 
     context.user_data["edit"] = {}
-    await update.message.reply_text("Step 1 of 4 - " + LANGUAGE_PROMPT)
+    await update.message.reply_text("Step 1 of 3 - " + LANGUAGE_PROMPT)
     return M_LANG
 
 
@@ -155,7 +153,7 @@ async def m_lang(update, context):
     context.user_data["edit"]["language"] = value
     await update.message.reply_text(
         f"Language: {value.upper()}\n\n"
-        "Step 2 of 4 - send the movie id, or the movie title.")
+        "Step 2 of 3 - send the movie id, or the movie title.")
     return M_MOVIE
 
 
@@ -174,31 +172,12 @@ async def m_movie(update, context):
         f"{movie['title']} in {lang.upper()}\n\n"
         f"title: {movie.get('title', '')}\n"
         f"local title: {movie.get('title_local', '')}\n"
-        f"tag: {movie.get('title_tag') or '(none)'}\n"
-        f"poster: {movie.get('poster') or '(archived photo)'}\n\n"
-        "Step 3 of 4 - what do you want to change? Send title or poster.")
-    return M_FIELD
-
-
-async def m_field(update, context):
-    choice = (update.message.text or "").strip().lower()
-    data = context.user_data["edit"]
-
-    if choice in ("title", "1"):
-        await update.message.reply_text(
-            "Step 4 of 4 - send the three title lines in ONE message:\n\n"
-            "first line  = the English title\n"
-            "second line = the same title in its own script\n"
-            "third line  = the print or version, for example HD Rip or Kannada Dubbed")
-        return M_TITLE
-
-    if choice in ("poster", "2"):
-        await update.message.reply_text(
-            "Step 4 of 4 - send the poster: the picture itself, or an image link.")
-        return M_POSTER
-
-    await update.message.reply_text("Send title or poster.")
-    return M_FIELD
+        f"tag: {movie.get('title_tag') or '(none)'}\n\n"
+        "Step 3 of 3 - send the new title, three lines in ONE message:\n"
+        "first line  = the English title\n"
+        "second line = the same title in its own script\n"
+        "third line  = the print or version")
+    return M_TITLE
 
 
 async def m_title(update, context):
@@ -225,55 +204,6 @@ async def m_title(update, context):
         f"title: {movie['title']}\n"
         f"local title: {movie['title_local']}\n"
         f"tag: {movie['title_tag']}")
-    return ConversationHandler.END
-
-
-async def m_poster(update, context):
-    data = context.user_data["edit"]
-
-    if update.message.photo:
-        if not POSTER_CHANNEL_ID:
-            await update.message.reply_text(
-                "Photos need the archive channel. Send an image link instead.")
-            return M_POSTER
-        try:
-            archived = await context.bot.copy_message(
-                chat_id=POSTER_CHANNEL_ID,
-                from_chat_id=update.message.chat_id,
-                message_id=update.message.message_id)
-        except Exception as exc:
-            await update.message.reply_text(
-                f"Could not save the picture: {exc}\n\n"
-                f"The bot tried to copy it into the poster channel {POSTER_CHANNEL_ID}.\n"
-                "Check that POSTER_CHANNEL_ID is the full id starting with -100, and "
-                "that this bot is an administrator of that channel.")
-            return M_POSTER
-        try:
-            catalogue.update_movie(data["language"], data["movie"]["id"],
-                                   {"poster": "", "poster_chat": POSTER_CHANNEL_ID,
-                                    "poster_message_id": archived.message_id})
-        except catalogue.CatalogueError as exc:
-            await update.message.reply_text(f"Not changed: {exc}")
-            return ConversationHandler.END
-        context.user_data.pop("edit", None)
-        await update.message.reply_text("Updated. The poster is now the archived photo.")
-        return ConversationHandler.END
-
-    url = (update.message.text or "").strip()
-    if not url.startswith("http"):
-        await update.message.reply_text(
-            "Send the picture itself, or an image link that starts with http.")
-        return M_POSTER
-
-    try:
-        catalogue.update_movie(data["language"], data["movie"]["id"],
-                               {"poster": url, "poster_chat": None, "poster_message_id": None})
-    except catalogue.CatalogueError as exc:
-        await update.message.reply_text(f"Not changed: {exc}")
-        return ConversationHandler.END
-
-    context.user_data.pop("edit", None)
-    await update.message.reply_text(f"Updated. The poster is now:\n{url}")
     return ConversationHandler.END
 
 
@@ -304,9 +234,7 @@ def build_editmovie_handler():
         states={
             M_LANG: [MessageHandler(filters.TEXT & ~filters.COMMAND, m_lang)],
             M_MOVIE: [MessageHandler(filters.TEXT & ~filters.COMMAND, m_movie)],
-            M_FIELD: [MessageHandler(filters.TEXT & ~filters.COMMAND, m_field)],
             M_TITLE: [MessageHandler(filters.TEXT & ~filters.COMMAND, m_title)],
-            M_POSTER: [MessageHandler((filters.TEXT | filters.PHOTO) & ~filters.COMMAND, m_poster)],
         },
         fallbacks=[CommandHandler("cancel", a_cancel)],
         allow_reentry=True,

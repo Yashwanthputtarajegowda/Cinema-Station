@@ -70,10 +70,6 @@ async def run_bots():
 
     if not config.ADMIN_API_KEY:
         print("ADMIN_API_KEY not set - the admin API will answer 503.")
-    if not config.POSTER_CHANNEL_ID:
-        print("POSTER_CHANNEL_ID not set - posters must be links, photos cannot be archived.")
-    else:
-        print("Poster archive channel:", config.POSTER_CHANNEL_ID)
 
     if not started:
         print("NO BOT IS POLLING - nothing will answer in Telegram.")

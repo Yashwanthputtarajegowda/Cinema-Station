@@ -26,16 +26,15 @@ THE THREE TITLES
   a user can search in any of the three
 
 ADD A MOVIE - /addmovie, or just /start
-  Step 1 of 4  language   one word:
+  Step 1 of 3  language   one word:
                           KANNADA, ENGLISH, TELUGU, TAMIL, HINDI, MALAYALAM,
                           MARATHI, BENGALI, GUJARATI, PUNJABI, ODIA, ASSAMESE,
                           URDU, BHOJPURI
-  Step 2 of 4  title      three lines in ONE message, all required:
+  Step 2 of 3  title      three lines in ONE message, all required:
                             first line  = the English title
                             second line = the same title in its own script
                             third line  = the print or version
-  Step 3 of 4  poster     the picture itself, or an image link starting with http
-  Step 4 of 4  links      LABEL | LINK, one quality per line
+  Step 3 of 3  links      LABEL | LINK, one quality per line
                           the label is free text, there is no fixed list
                           send one line, or several lines in one message
                           reply SKIP when there are no more
@@ -45,8 +44,7 @@ ADD A MOVIE - /addmovie, or just /start
 SEE ONE MOVIE - /moviedetails
   Step 1 of 2  language   one word
   Step 2 of 2  movie      the movie id, or any of its titles
-  the bot prints the three titles, the id, where the poster comes from, and
-  every quality link numbered
+  the bot prints the three titles, the id, and every quality link numbered
   one line: /moviedetails <LANGUAGE> <movie id or title>
 
 LIST MOVIES - /listmovies
@@ -69,23 +67,19 @@ REPLACE ONE QUALITY LINK - /editlink
   the bot answers: Updated. Link N of <title> (LANGUAGE) is now: LABEL -> LINK
   one line: /editlink <LANGUAGE> <movie id> <number> LABEL | LINK
 
-CHANGE A TITLE OR THE POSTER - /editmovie
-  Step 1 of 4  language   one word
-  Step 2 of 4  movie      the movie id, or any of its titles
-  Step 3 of 4  what       title or poster - only these two
-  Step 4 of 4  new value
-               for title: three lines in ONE message, as above
-               for poster: the picture itself, or an image link
-  the bot answers: Updated. <LANGUAGE>/<movie id> is now: with the new values
+CHANGE A TITLE - /editmovie
+  Step 1 of 3  language   one word
+  Step 2 of 3  movie      the movie id, or any of its titles
+  Step 3 of 3  title      three lines in ONE message, as above
+  the bot answers: Updated. <LANGUAGE>/<movie id> is now: with the new titles
   quality links are not changed here - use /addlink or /editlink
 
 DELETE ONE LANGUAGE - /deletemovie
   Step 1 of 3  language   one word
   Step 2 of 3  movie      the movie id, or any of its titles
   Step 3 of 3  confirm    send yes
-  the bot shows what will go first: the three titles, the link count, the poster
-  it removes the document, every link, and the archived poster message in the
-  channel. The channel itself is not touched.
+  the bot shows what will go first: the three titles and the link count
+  it removes the document and every link on it
   one line: /deletemovie <LANGUAGE> <movie id> yes
 
 STATUS - /status

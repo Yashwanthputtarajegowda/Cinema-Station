@@ -6,8 +6,6 @@
 from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, filters
 
 import catalogue
-from config import POSTER_CHANNEL_ID
-
 from .common import LANGUAGES, admin_only, find_movie
 
 D_LANG, D_MOVIE, D_CONFIRM = range(3)
@@ -15,27 +13,16 @@ D_LANG, D_MOVIE, D_CONFIRM = range(3)
 
 def _what_will_go(movie):
     count = len(movie.get("qualities", []))
-    poster = ("the archived photo" if movie.get("poster_message_id")
-              else (movie.get("poster") or "no poster"))
     return (f"title: {movie.get('title', '')}\n"
             f"local title: {movie.get('title_local') or '(none)'}\n"
             f"tag: {movie.get('title_tag') or '(none)'}\n"
-            f"links: {count}\n"
-            f"poster: {poster}")
+            f"links: {count}")
 
 
 async def _remove(bot, lang, movie):
-    """Delete the document, then the archived poster message if there is one."""
+    """Delete the movie and everything on it."""
     catalogue.delete_movie(lang, movie["id"])
-    note = ""
-    if movie.get("poster_message_id"):
-        chat_id = movie.get("poster_chat") or POSTER_CHANNEL_ID
-        try:
-            await bot.delete_message(chat_id=chat_id, message_id=movie["poster_message_id"])
-            note = "\nThe archived poster was removed from the channel too."
-        except Exception as exc:
-            note = f"\nThe document is gone, but the poster could not be removed: {exc}"
-    return note
+    return ""
 
 
 @admin_only

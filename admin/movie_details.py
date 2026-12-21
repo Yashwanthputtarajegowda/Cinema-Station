@@ -18,10 +18,6 @@ def _details(lang, movie):
     lines.append(f"local title: {movie.get('title_local') or '(none)'}")
     lines.append(f"tag: {movie.get('title_tag') or '(none)'}")
     lines.append(f"id: {movie.get('id', '')}")
-    if movie.get("poster_message_id"):
-        lines.append(f"poster: the archived photo (message {movie['poster_message_id']})")
-    else:
-        lines.append(f"poster: {movie.get('poster') or '(none)'}")
     count = len(movie.get("qualities", []))
     lines.append(f"links: {count}")
     if count:
