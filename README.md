@@ -52,13 +52,43 @@ Field notes:
 
 `coming_soon` holds titles that only answer "being uploaded" (KGF 1 and 2).
 
+## Storage: Firestore, with movies.json as the fallback
+
+`catalogue.py` is the only file that talks to storage.
+
+- If `FIREBASE_CREDENTIALS` is set, the catalogue lives in Firestore
+  (collection `movies`, one document per movie). `movies.json` is imported
+  into an empty Firestore collection once, on the first start.
+- If it is not set, or the key is wrong, the app logs a warning and serves
+  `movies.json` instead, so the bot never goes down over a bad key.
+- Reads are cached in memory for 60 seconds; every admin write clears the
+  cache immediately, so a new movie appears in the public bot at once.
+
+## Two bots, one service
+
+- Public bot (`TELEGRAM_BOT_TOKEN`) — what users talk to. Read only.
+- Admin bot (`ADMIN_BOT_TOKEN`) — private. Only `ADMIN_ID` can use it; every
+  other user is ignored. Commands: `/newmovie` (guided: title, language,
+  rating, poster link, quality links one per line as `label | url`, then
+  `/done` and Save), `/listmovies`, `/deletemovie <id>`, `/status`.
+
+A photo sent to the admin bot cannot be reused by the public bot, because a
+Telegram `file_id` belongs to one bot. Send a `t.me` post link or an image URL.
+
+`/status` on the web service reports the storage backend and movie count.
+
 ## Environment variables
 
-- `TELEGRAM_BOT_TOKEN` — the BotFather token. Required; the app stops with a
+- `TELEGRAM_BOT_TOKEN` — public bot token. Required; the app stops with a
   clear message if it is missing. Never put the token in the code.
+- `ADMIN_BOT_TOKEN` — private bot token. Optional; without it only the public
+  bot runs.
+- `FIREBASE_CREDENTIALS` — the Firebase service account JSON, pasted whole
+  (or base64). Optional; without it the catalogue comes from `movies.json`.
 
 ## Files
 
-- `app.py` — bot handlers, mini app, catalogue loader.
-- `movies.json` — the catalogue. This is the file you edit.
+- `app.py` — public bot, admin bot, mini app.
+- `catalogue.py` — storage layer (Firestore or movies.json) and cache.
+- `movies.json` — seed data and the fallback catalogue.
 - `requirements.txt` — flask, python-telegram-bot, gunicorn.

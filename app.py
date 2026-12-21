@@ -1,9 +1,12 @@
+import asyncio
 import os
-import json
+import re
 import threading
+from datetime import date
 from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
-from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
+from telegram.ext import (Application, CommandHandler, MessageHandler, CallbackQueryHandler,
+                          ConversationHandler, filters, ContextTypes)
 
 # 🔑 API Token (loaded from Render environment variables, never hardcoded)
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
@@ -17,20 +20,10 @@ if not TOKEN:
 ADMIN_ID = 8272078292
 
 # --- MOVIE CATALOGUE -------------------------------------------------------
-# Every movie, poster, trailer and quality link lives in movies.json, NOT here.
-# Edit movies.json, push, and both the bot and the mini app pick it up.
-# Nothing in this file needs to change to add, edit or remove a movie.
-DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "movies.json")
+# Storage lives in catalogue.py: Firestore when FIREBASE_CREDENTIALS is set,
+# otherwise movies.json. This file only asks it for the catalogue.
+import catalogue
 
-
-def load_catalogue():
-    with open(DATA_FILE, encoding="utf-8") as f:
-        data = json.load(f)
-    return data.get("movies", []), data.get("coming_soon", [])
-
-
-MOVIES, COMING_SOON = load_catalogue()
-MOVIES_BY_ID = {m["id"]: m for m in MOVIES}
 LANGUAGES = [("kannada", "Kannada"), ("telugu", "Telugu"), ("tamil", "Tamil"),
              ("hindi", "Hindi"), ("english", "English")]
 
@@ -166,7 +159,7 @@ HTML_PAGE = """<!DOCTYPE html>
 
 def build_movie_cards():
     cards = []
-    for m in MOVIES:
+    for m in catalogue.movies():
         cards.append(
             f'    <div class="movie-card" data-category="{m["tab"]}" data-title="{m["title"]}">\n'
             f'        <img src="{m["card_image"]}" class="poster" alt="{m["title"]}">\n'
@@ -189,7 +182,7 @@ def build_movie_cards():
 
 def build_movie_links_js():
     entries = []
-    for m in MOVIES:
+    for m in catalogue.movies():
         lines = []
         for v in m.get("versions", []):
             for q in v.get("qualities", []):
@@ -209,6 +202,11 @@ def build_html_page():
 @web_app.route('/')
 def home():
     return build_html_page(), 200
+
+
+@web_app.route('/status')
+def status_route():
+    return catalogue.status(), 200
 
 def run_flask():
     port = int(os.environ.get("PORT", 10000))
@@ -251,7 +249,7 @@ def build_keyboard(movie, version):
         rows.append([InlineKeyboardButton("Watch Trailer", url=movie["trailer"])])
     rows.extend(quality_rows(version.get("qualities", [])))
 
-    others = [m for m in MOVIES if m["id"] != movie["id"]]
+    others = [m for m in catalogue.movies() if m["id"] != movie["id"]]
     if others:
         nav = [InlineKeyboardButton(m["title"], callback_data=movie_callback(m)) for m in others]
         rows.extend([nav[i:i + 2] for i in range(0, len(nav), 2)])
@@ -284,7 +282,7 @@ def get_language_keyboard(movie_id=""):
             [InlineKeyboardButton("English", callback_data="lang_english"), InlineKeyboardButton("All Movies", callback_data="show_all_movies")]
         ]
 
-    movie = MOVIES_BY_ID.get(movie_id)
+    movie = catalogue.get_movie(movie_id)
     cells = []
     for key, name in LANGUAGES:
         mark = "\u2714\ufe0f" if movie and find_version(movie, key) else "\u274c"
@@ -307,7 +305,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def show_language_movies(query, lang_key):
     name = dict(LANGUAGES).get(lang_key, lang_key.title())
     buttons = []
-    for movie in MOVIES:
+    for movie in catalogue.movies():
         version = find_version(movie, lang_key)
         if not version:
             continue
@@ -327,7 +325,7 @@ async def show_language_movies(query, lang_key):
 
 async def send_all_movies(send_func):
     buttons = []
-    for movie in MOVIES:
+    for movie in catalogue.movies():
         for version in movie_versions(movie):
             if len(movie_versions(movie)) == 1:
                 data = f"show_{movie['id']}"
@@ -342,12 +340,12 @@ async def send_all_movies(send_func):
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.lower().strip()
 
-    for item in COMING_SOON:
+    for item in catalogue.coming_soon():
         if any(k in text for k in item.get("keywords", [])):
             await update.message.reply_text(f"\U0001f3ac *{item['title']}* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
             return
 
-    for movie in MOVIES:
+    for movie in catalogue.movies():
         if any(k in text for k in movie.get("keywords", [])):
             await update.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard(movie["id"])))
             return
@@ -372,12 +370,12 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
 
     elif data.startswith("change_movie_lang_"):
         movie_id = data[len("change_movie_lang_"):]
-        if movie_id in MOVIES_BY_ID:
+        if catalogue.get_movie(movie_id):
             await query.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard(movie_id)))
 
     elif data.startswith("movielang_"):
         movie_id, _, lang_key = data[len("movielang_"):].rpartition("_")
-        movie = MOVIES_BY_ID.get(movie_id)
+        movie = catalogue.get_movie(movie_id)
         version = find_version(movie, lang_key) if movie else None
         if version:
             await send_version(movie, version, query.message.reply_photo)
@@ -390,18 +388,18 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
     elif data.startswith("show_"):
         rest = data[len("show_"):]
         if rest.endswith("_select"):
-            movie = MOVIES_BY_ID.get(rest[:-len("_select")])
+            movie = catalogue.get_movie(rest[:-len("_select")])
             if movie:
                 await ask_version(query, movie)
-        elif rest in MOVIES_BY_ID:
-            movie = MOVIES_BY_ID[rest]
+        elif catalogue.get_movie(rest):
+            movie = catalogue.get_movie(rest)
             versions = movie_versions(movie)
             if len(versions) == 1:
                 await send_version(movie, versions[0], query.message.reply_photo)
             elif versions:
                 await ask_version(query, movie)
         else:
-            for movie in MOVIES:
+            for movie in catalogue.movies():
                 prefix = f"{movie['id']}_"
                 if rest.startswith(prefix):
                     version = find_version(movie, rest[len(prefix):])
@@ -410,13 +408,270 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
                     break
 
 
-if __name__ == '__main__':
-    threading.Thread(target=run_flask, daemon=True).start()
+# =========================================================================
+# ADMIN BOT - private. You send the poster and the quality links here and it
+# writes them straight into the catalogue. Only ADMIN_ID can use it.
+# =========================================================================
+ADMIN_TOKEN = os.environ.get("ADMIN_BOT_TOKEN", "").strip()
 
+A_TITLE, A_LANG, A_RATING, A_POSTER, A_LINKS, A_CONFIRM = range(6)
+LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
+
+
+def is_admin(update):
+    user = update.effective_user
+    return bool(user and user.id == ADMIN_ID)
+
+
+def admin_only(func):
+    async def wrapper(update, context):
+        if not is_admin(update):
+            print("Ignored admin command from user", getattr(update.effective_user, "id", "?"))
+            return ConversationHandler.END
+        return await func(update, context)
+    return wrapper
+
+
+def _draft(context):
+    return context.user_data.setdefault("draft", {"qualities": []})
+
+
+def _build_doc(draft):
+    lang_key, lang_name = draft["lang"]
+    title = draft["title"]
+    return {
+        "id": catalogue.slug(title),
+        "title": title,
+        "emoji": "\U0001f3ac",
+        "year": str(date.today().year),
+        "rating": draft.get("rating") or "-",
+        "meta": f"{lang_name} \u2022 Cinema Station",
+        "synopsis": "",
+        "tab": "Kannada" if lang_key == "kannada" else "Telugu",
+        "card_image": draft["poster"],
+        "poster": draft["poster"],
+        "trailer": "",
+        "keywords": [title.lower()],
+        "versions": [{"lang_key": lang_key, "language": lang_name,
+                      "qualities": draft["qualities"]}],
+    }
+
+
+@admin_only
+async def a_start(update, context):
+    await update.message.reply_text(
+        "Cinema Station admin bot\n\n"
+        "/newmovie - add a movie (title, language, rating, poster, quality links)\n"
+        "/listmovies - what is in the catalogue\n"
+        "/deletemovie <id> - remove one\n"
+        "/status - storage backend and movie count")
+
+
+@admin_only
+async def a_newmovie(update, context):
+    context.user_data["draft"] = {"qualities": []}
+    await update.message.reply_text("New movie - step 1 of 5\n\nSend the title:\n\n/cancel to stop")
+    return A_TITLE
+
+
+async def a_title(update, context):
+    _draft(context)["title"] = update.message.text.strip()
+    buttons = [[InlineKeyboardButton(name, callback_data=f"alang_{key}")] for key, name in LANGUAGES]
+    await update.message.reply_text("Step 2 of 5 - pick the language:",
+                                    reply_markup=InlineKeyboardMarkup(buttons))
+    return A_LANG
+
+
+async def a_lang(update, context):
+    query = update.callback_query
+    await query.answer()
+    key = query.data[len("alang_"):]
+    name = dict(LANGUAGES).get(key, key.title())
+    _draft(context)["lang"] = (key, name)
+    await query.message.reply_text(f"Step 3 of 5 - rating for this {name} version "
+                                   "(for example 8.5/10), or /skip")
+    return A_RATING
+
+
+async def a_rating(update, context):
+    text = (update.message.text or "").strip()
+    _draft(context)["rating"] = "" if text.lower().startswith("/skip") else text
+    await update.message.reply_text(
+        "Step 4 of 5 - poster link.\n\n"
+        "Send the https://t.me/... post link or an image URL.\n"
+        "A photo sent to this bot cannot be reused by the public bot, so it needs to be a link.")
+    return A_POSTER
+
+
+async def a_poster(update, context):
+    if update.message.photo:
+        await update.message.reply_text("That is a photo. Send the link instead - a t.me post link or an image URL.")
+        return A_POSTER
+    url = (update.message.text or "").strip()
+    if not url.startswith("http"):
+        await update.message.reply_text("It needs to start with http. Send the poster link again.")
+        return A_POSTER
+    _draft(context)["poster"] = url
+    await update.message.reply_text(
+        "Step 5 of 5 - quality links, one per line:\n\n"
+        "720p HD | https://1024terabox.com/s/xxxx\n"
+        "480p | https://1024terabox.com/s/yyyy\n\n"
+        "Send /done when finished.")
+    return A_LINKS
+
+
+async def a_links(update, context):
+    text = update.message.text or ""
+    if text.strip().lower().startswith("/done"):
+        if not _draft(context)["qualities"]:
+            await update.message.reply_text("No links yet. Send at least one as: label | url")
+            return A_LINKS
+        return await a_preview(update, context)
+
+    draft = _draft(context)
+    added = 0
+    for line in text.splitlines():
+        match = LINK_RE.match(line)
+        if match:
+            label = match.group(1)
+            draft["qualities"].append({
+                "label": label,
+                "icon": "\U0001f525" if "hd" in label.lower() else "\U0001f4fa",
+                "url": match.group(2),
+            })
+            added += 1
+
+    if added:
+        await update.message.reply_text(f"Added {added}. Total {len(draft['qualities'])}. "
+                                        "Send more, or /done.")
+    else:
+        await update.message.reply_text("Could not read that. Use: label | https://link")
+    return A_LINKS
+
+
+async def a_preview(update, context):
+    draft = _draft(context)
+    doc = _build_doc(draft)
+    lines = [f"{doc['title']} ({doc['versions'][0]['language']})",
+             f"id: {doc['id']}",
+             f"rating: {doc['rating']}",
+             f"poster: {doc['poster']}",
+             "", "buttons:"]
+    for q in draft["qualities"]:
+        lines.append(f"  {q['label']}  ->  {q['url']}")
+    buttons = [[InlineKeyboardButton("Save", callback_data="asave"),
+                InlineKeyboardButton("Cancel", callback_data="acancel")]]
+    await update.message.reply_text("\n".join(lines), reply_markup=InlineKeyboardMarkup(buttons),
+                                    disable_web_page_preview=True)
+    return A_CONFIRM
+
+
+async def a_save(update, context):
+    query = update.callback_query
+    await query.answer()
+    if query.data == "acancel":
+        context.user_data.clear()
+        await query.message.reply_text("Cancelled. Nothing was saved.")
+        return ConversationHandler.END
+
+    doc = _build_doc(_draft(context))
+    saved = catalogue.save_movie(doc)
+    context.user_data.clear()
+    await query.message.reply_text(f"Saved {saved['id']}. It is live in Cinema Station now - "
+                                   "check with /start in the public bot.")
+    return ConversationHandler.END
+
+
+@admin_only
+async def a_cancel(update, context):
+    context.user_data.clear()
+    await update.message.reply_text("Cancelled.")
+    return ConversationHandler.END
+
+
+@admin_only
+async def a_list(update, context):
+    items = catalogue.movies(force=True)
+    if not items:
+        await update.message.reply_text("The catalogue is empty.")
+        return
+    lines = [f"{len(items)} movies (backend: {catalogue.backend()})", ""]
+    for m in items:
+        langs = ", ".join(v.get("language", "?") for v in m.get("versions", []))
+        lines.append(f"{m['id']} - {m['title']} ({langs})")
+    await update.message.reply_text("\n".join(lines))
+
+
+@admin_only
+async def a_delete(update, context):
+    if not context.args:
+        await update.message.reply_text("Usage: /deletemovie <id>")
+        return
+    movie_id = context.args[0].strip()
+    if not catalogue.get_movie(movie_id):
+        await update.message.reply_text(f"No movie with id {movie_id}. See /listmovies.")
+        return
+    catalogue.delete_movie(movie_id)
+    await update.message.reply_text(f"Deleted {movie_id}.")
+
+
+@admin_only
+async def a_status(update, context):
+    info = catalogue.status()
+    await update.message.reply_text(
+        f"backend: {info['backend']}\nmovies: {info['movies']}\nerror: {info['error'] or 'none'}")
+
+
+def build_admin_app():
+    admin_app = Application.builder().token(ADMIN_TOKEN).build()
+    admin_app.add_handler(ConversationHandler(
+        entry_points=[CommandHandler("newmovie", a_newmovie)],
+        states={
+            A_TITLE: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_title)],
+            A_LANG: [CallbackQueryHandler(a_lang, pattern=r"^alang_")],
+            A_RATING: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_rating),
+                       CommandHandler("skip", a_rating)],
+            A_POSTER: [MessageHandler((filters.TEXT | filters.PHOTO) & ~filters.COMMAND, a_poster)],
+            A_LINKS: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_links),
+                      CommandHandler("done", a_links)],
+            A_CONFIRM: [CallbackQueryHandler(a_save, pattern=r"^(asave|acancel)$")],
+        },
+        fallbacks=[CommandHandler("cancel", a_cancel)],
+        allow_reentry=True,
+    ))
+    admin_app.add_handler(CommandHandler("start", a_start))
+    admin_app.add_handler(CommandHandler("listmovies", a_list))
+    admin_app.add_handler(CommandHandler("deletemovie", a_delete))
+    admin_app.add_handler(CommandHandler("status", a_status))
+    return admin_app
+
+
+# =========================================================================
+def build_public_app():
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     app.add_handler(CallbackQueryHandler(handle_button_click))
+    return app
 
-    print("Telegram Bot polling started...")
-    app.run_polling(drop_pending_updates=True)
+
+async def run_bots():
+    apps = [build_public_app()]
+    if ADMIN_TOKEN:
+        apps.append(build_admin_app())
+    else:
+        print("ADMIN_BOT_TOKEN not set - the admin bot is not running.")
+
+    for app in apps:
+        await app.initialize()
+        await app.start()
+        await app.updater.start_polling(drop_pending_updates=True)
+
+    print(f"Polling {len(apps)} bot(s) | catalogue backend: {catalogue.backend()}")
+    await asyncio.Event().wait()
+
+
+if __name__ == '__main__':
+    threading.Thread(target=run_flask, daemon=True).start()
+    catalogue.seed_firestore()
+    asyncio.run(run_bots())
