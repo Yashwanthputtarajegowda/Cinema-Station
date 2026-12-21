@@ -8,7 +8,7 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 
 import catalogue
 
-from .common import LANGUAGES, admin_only
+from .common import LANGUAGES, admin_only, esc
 
 L_LANG = 0
 
@@ -18,10 +18,10 @@ def _listing(lang):
     if not items:
         return f"{lang.upper()} - no movies yet."
 
-    lines = [f"{lang.upper()} - {len(items)} movie{'s' if len(items) != 1 else ''}", ""]
+    lines = [f"<b>{lang.upper()} - {len(items)} movie{'s' if len(items) != 1 else ''}</b>", ""]
     for number, movie in enumerate(items, 1):
         count = len(movie.get("qualities", []))
-        lines.append(f"{number}. {movie.get('title', 'Untitled')}  -  {count} link"
+        lines.append(f"{number}. <b>{esc(movie.get('title', 'Untitled'))}</b>  -  {count} link"
                      f"{'s' if count != 1 else ''}")
     return "\n".join(lines)
 
@@ -35,7 +35,7 @@ async def a_list(update, context):
                 "Unknown language. One of: " + ", ".join(l.upper() for l in LANGUAGES))
             return ConversationHandler.END
         try:
-            await update.message.reply_text(_listing(lang))
+            await update.message.reply_text(_listing(lang), parse_mode="HTML")
         except catalogue.CatalogueError as exc:
             await update.message.reply_text(f"Catalogue unavailable: {exc}")
         return ConversationHandler.END
@@ -54,7 +54,7 @@ async def l_lang(update, context):
         return L_LANG
 
     try:
-        await update.message.reply_text(_listing(lang))
+        await update.message.reply_text(_listing(lang), parse_mode="HTML")
     except catalogue.CatalogueError as exc:
         await update.message.reply_text(f"Catalogue unavailable: {exc}")
     return ConversationHandler.END

@@ -1,5 +1,6 @@
 """Shared pieces for the admin bot: the guard, the draft and the rulebook."""
 
+import html as _html
 import re
 
 from telegram.ext import ConversationHandler
@@ -10,22 +11,22 @@ from config import ADMIN_ID
 LANGUAGES = catalogue.LANGUAGES
 LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
 
-RULEBOOK = """CINEMA STATION ADMIN - INSTRUCTIONS
+RULEBOOK = """<b>CINEMA STATION ADMIN - INSTRUCTIONS</b>
 
 Text only, no buttons. One message per step. This works from a phone or from
 an assistant.
 
-WHAT A MOVIE IS
+<b>WHAT A MOVIE IS</b>
   One movie lives inside one language folder. The same film can exist in
   several folders, each with its own titles, poster and links.
 
-THE THREE TITLES
+<b>THE THREE TITLES</b>
   title        the English title
   title_local  the same title in its own script
   title_tag    the print or version, for example HD Rip or Kannada Dubbed
   a user can search in any of the three
 
-ADD A MOVIE - /addmovie, or just /start
+<b>ADD A MOVIE - /addmovie, or just /start</b>
   Step 1 of 4  language   one word:
                           KANNADA, ENGLISH, TELUGU, TAMIL, HINDI, MALAYALAM,
                           MARATHI, BENGALI, GUJARATI, PUNJABI, ODIA, ASSAMESE,
@@ -42,26 +43,26 @@ ADD A MOVIE - /addmovie, or just /start
   at least one link is required. SKIP, DONE and NO all mean "no more links".
   the bot then answers: All set. <title> is saved in <LANGUAGE>. with the id
 
-SEE ONE MOVIE - /moviedetails
+<b>SEE ONE MOVIE - /moviedetails</b>
   Step 1 of 2  language   one word
   Step 2 of 2  movie      the movie id, or any of its titles
   the bot prints the three titles, the id, where the poster comes from, and
   every quality link numbered
   one line: /moviedetails <LANGUAGE> <movie id or title>
 
-LIST MOVIES - /listmovies
+<b>LIST MOVIES - /listmovies</b>
   Step 1 of 2  language   one word
   the bot answers: <LANGUAGE> - N movies, then each name with its link count
   one line: /listmovies <LANGUAGE>
 
-ADD ONE QUALITY LINK - /addlink
+<b>ADD ONE QUALITY LINK - /addlink</b>
   Step 1 of 3  language   one word
   Step 2 of 3  movie      the movie id, or any of its titles
   Step 3 of 3  link       LABEL | LINK
   the bot answers: Added. <title> (<LANGUAGE>) now has N links.
   one line: /addlink <LANGUAGE> <movie id> LABEL | LINK
 
-REPLACE ONE QUALITY LINK - /editlink
+<b>REPLACE ONE QUALITY LINK - /editlink</b>
   Step 1 of 4  language   one word
   Step 2 of 4  movie      the movie id, or any of its titles
   Step 3 of 4  number     which link to replace; the bot lists them numbered
@@ -69,7 +70,7 @@ REPLACE ONE QUALITY LINK - /editlink
   the bot answers: Updated. Link N of <title> (LANGUAGE) is now: LABEL -> LINK
   one line: /editlink <LANGUAGE> <movie id> <number> LABEL | LINK
 
-CHANGE A TITLE OR THE POSTER - /editmovie
+<b>CHANGE A TITLE OR THE POSTER - /editmovie</b>
   Step 1 of 4  language   one word
   Step 2 of 4  movie      the movie id, or any of its titles
   Step 3 of 4  what       title or poster - only these two
@@ -79,7 +80,7 @@ CHANGE A TITLE OR THE POSTER - /editmovie
   the bot answers: Updated. <LANGUAGE>/<movie id> is now: with the new values
   quality links are not changed here - use /addlink or /editlink
 
-DELETE ONE LANGUAGE - /deletemovie
+<b>DELETE ONE LANGUAGE - /deletemovie</b>
   Step 1 of 3  language   one word
   Step 2 of 3  movie      the movie id, or any of its titles
   Step 3 of 3  confirm    send yes
@@ -88,12 +89,25 @@ DELETE ONE LANGUAGE - /deletemovie
   channel. The channel itself is not touched.
   one line: /deletemovie <LANGUAGE> <movie id> yes
 
-STATUS - /status
+<b>STATUS - /status</b>
   the storage backend and how many movies each language folder holds"""
 
 
 def rulebook_text():
     return RULEBOOK.replace("{LANGUAGES}", ", ".join(l.upper() for l in LANGUAGES))
+
+
+def esc(value):
+    """Escape anything that came from the catalogue before sending it as HTML."""
+    return _html.escape(str(value if value is not None else ""), quote=False)
+
+
+def b(value):
+    return f"<b>{esc(value)}</b>"
+
+
+def code(value):
+    return f"<code>{esc(value)}</code>"
 
 
 def is_admin(update):
