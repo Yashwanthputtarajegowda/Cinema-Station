@@ -35,7 +35,7 @@ def movie_keyboard(lang, movie, movie_id):
     rows = []
     quality_buttons = [InlineKeyboardButton(f"{q.get('icon', '')} {q['label']}".strip(), url=q["url"])
                        for q in movie.get("qualities", [])]
-    rows.extend([quality_buttons[i:i + 2] for i in range(0, len(quality_buttons), 2)])
+    rows.extend([quality_buttons[i:i + 1] for i in range(0, len(quality_buttons), 1)])
     return rows
 
 
