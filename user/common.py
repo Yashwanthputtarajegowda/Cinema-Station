@@ -42,11 +42,14 @@ def movie_keyboard(lang, movie, movie_id):
 
 async def deliver_movie(bot, chat_id, lang, movie):
     """Poster from the archive channel if we have one, else the link, else text."""
-    tag = movie.get("title_tag") or ""
-    caption = f"<b>{esc(movie['title'])}</b>"
+    title = esc(movie.get("title", ""))
+    local = esc(movie.get("title_local") or "")
+    tag = esc(movie.get("title_tag") or "")
+
+    caption = f"<b>{title}</b>" + (f" ({local})" if local else "")
     if tag:
-        caption += f" - {esc(tag)}"
-    caption += f"\n<b>Language:</b> {lang.upper()}\n\nSelect quality:"
+        caption += f"\n{tag}"
+    caption += "\n\nSelect quality:"
     keyboard = InlineKeyboardMarkup(movie_keyboard(lang, movie, movie.get("id")))
 
     if movie.get("poster_message_id"):
