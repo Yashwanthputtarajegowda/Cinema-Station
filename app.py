@@ -1,4 +1,5 @@
 import os
+import json
 import threading
 from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
@@ -14,6 +15,24 @@ if not TOKEN:
 
 # 👤 Admin ID
 ADMIN_ID = 8272078292
+
+# --- MOVIE CATALOGUE -------------------------------------------------------
+# Every movie, poster, trailer and quality link lives in movies.json, NOT here.
+# Edit movies.json, push, and both the bot and the mini app pick it up.
+# Nothing in this file needs to change to add, edit or remove a movie.
+DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "movies.json")
+
+
+def load_catalogue():
+    with open(DATA_FILE, encoding="utf-8") as f:
+        data = json.load(f)
+    return data.get("movies", []), data.get("coming_soon", [])
+
+
+MOVIES, COMING_SOON = load_catalogue()
+MOVIES_BY_ID = {m["id"]: m for m in MOVIES}
+LANGUAGES = [("kannada", "Kannada"), ("telugu", "Telugu"), ("tamil", "Tamil"),
+             ("hindi", "Hindi"), ("english", "English")]
 
 # WEB APP URL
 WEB_APP_URL = "https://my-telegram-bot-czk6.onrender.com"
@@ -89,57 +108,7 @@ HTML_PAGE = """<!DOCTYPE html>
         <button class="tab-btn" onclick="filterCategory('Telugu', this)">Telugu / Tamil</button>
     </div>
 
-    <!-- Karavali -->
-    <div class="movie-card" data-category="Kannada" data-title="Karavali">
-        <!-- Karavali Poster Link -->
-        <img src="https://i.postimg.cc/8cw83tgv/MV5BMz-Y3ZTIw-Yjgt-Mm-Q0Ni00Zj-A1LWFm-Nz-Mt-YTY0OGIy-Mzg5NGJh-Xk-Ey-Xk-Fqc-Gc-V1.jpg" class="poster" alt="Karavali">
-        <div class="details">
-            <div class="title">🌊 Karavali (2026)</div>
-            <div class="meta">
-                <span>Kannada • Action/Drama • 2h 15m</span>
-                <span class="rating">⭐ 8.5/10</span>
-            </div>
-            <div class="synopsis">An intense coastal drama unfolding in the heart of Karnataka.</div>
-            <div class="btn-container">
-                <a class="btn btn-trailer" href="https://youtu.be/DxZ2RuvRrbs?si=CYvAeRd9jFpzgDxy" target="_blank">Trailer</a>
-                <button class="btn" onclick="openModal('karavali')">Get Movie</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- JanaNayagan -->
-    <div class="movie-card" data-category="Telugu" data-title="JanaNayagan">
-        <img src="https://fakeimg.pl/600x300/1f1f1f/E50914/?text=JANANAYAGAN&font=bebas" class="poster" alt="JanaNayagan">
-        <div class="details">
-            <div class="title">🔥 JanaNayagan (2026)</div>
-            <div class="meta">
-                <span>Telugu/Tamil • Thriller • 2h 20m</span>
-                <span class="rating">⭐ 8.0/10</span>
-            </div>
-            <div class="synopsis">A gripping political thriller that changes the course of a state.</div>
-            <div class="btn-container">
-                <a class="btn btn-trailer" href="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o" target="_blank">Trailer</a>
-                <button class="btn" onclick="openModal('jananayagan')">Get Movie</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Con City -->
-    <div class="movie-card" data-category="Kannada" data-title="Con City">
-        <img src="https://fakeimg.pl/600x300/1f1f1f/E50914/?text=CON+CITY&font=bebas" class="poster" alt="Con City">
-        <div class="details">
-            <div class="title">🌃 Con City (2026)</div>
-            <div class="meta">
-                <span>Kannada Dubbed • Crime/Action • 2h 10m</span>
-                <span class="rating">⭐ 7.8/10</span>
-            </div>
-            <div class="synopsis">Welcome to the city where deception is the only rule of survival.</div>
-            <div class="btn-container">
-                <a class="btn btn-trailer" href="https://youtu.be/wT2VV6bq6hU?si=NwGjmJY1ioyPHmHU" target="_blank">Trailer</a>
-                <button class="btn" onclick="openModal('concity')">Get Movie</button>
-            </div>
-        </div>
-    </div>
+    <!--__MOVIE_CARDS__-->
 
     <!-- Quality Selection Popup Modal -->
     <div id="qualityModal" class="modal">
@@ -152,24 +121,7 @@ HTML_PAGE = """<!DOCTYPE html>
 
     <script>
         // Store quality links for each movie
-        const movieLinks = {
-            karavali: `
-                <a class="quality-btn" href="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA" target="_blank">📺 360p Quality</a>
-                <a class="quality-btn" href="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw" target="_blank">📺 480p Quality</a>
-                <a class="quality-btn" href="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ" target="_blank">🔥 720p HD Quality</a>
-            `,
-            jananayagan: `
-                <a class="quality-btn" href="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA" target="_blank">🔥 Telugu 720p HD</a>
-                <a class="quality-btn" href="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng" target="_blank">🔥 Tamil 720p HD</a>
-            `,
-            concity: `
-                <a class="quality-btn" href="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ" target="_blank">📺 400 MB</a>
-                <a class="quality-btn" href="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ" target="_blank">📺 700 MB</a>
-                <a class="quality-btn" href="https://1024terabox.com/s/1SNDuRV3we-NtpdVNDK4IKQ" target="_blank">🔥 1.1 GB</a>
-                <a class="quality-btn" href="https://1024terabox.com/s/13FM9Zqz8EA5vgrlpwk29YA" target="_blank">🔥 1.6 GB</a>
-                <a class="quality-btn" href="https://1024terabox.com/s/1HaWc9mnoSdbdz8rVtDlokQ" target="_blank">💎 2.3 GB (Ultra)</a>
-            `
-        };
+        const movieLinks = {__MOVIE_LINKS__};
 
         // Search Logic
         function filterMovies() {
@@ -212,187 +164,251 @@ HTML_PAGE = """<!DOCTYPE html>
 </body>
 </html>"""
 
+def build_movie_cards():
+    cards = []
+    for m in MOVIES:
+        cards.append(
+            f'    <div class="movie-card" data-category="{m["tab"]}" data-title="{m["title"]}">\n'
+            f'        <img src="{m["card_image"]}" class="poster" alt="{m["title"]}">\n'
+            f'        <div class="details">\n'
+            f'            <div class="title">{m["emoji"]} {m["title"]} ({m["year"]})</div>\n'
+            f'            <div class="meta">\n'
+            f'                <span>{m["meta"]}</span>\n'
+            f'                <span class="rating">\u2b50 {m["rating"]}</span>\n'
+            f'            </div>\n'
+            f'            <div class="synopsis">{m["synopsis"]}</div>\n'
+            f'            <div class="btn-container">\n'
+            f'                <a class="btn btn-trailer" href="{m["trailer"]}" target="_blank">Trailer</a>\n'
+            f'                <button class="btn" onclick="openModal(\'{m["id"]}\')">Get Movie</button>\n'
+            f'            </div>\n'
+            f'        </div>\n'
+            f'    </div>'
+        )
+    return "\n\n".join(cards)
+
+
+def build_movie_links_js():
+    entries = []
+    for m in MOVIES:
+        lines = []
+        for v in m.get("versions", []):
+            for q in v.get("qualities", []):
+                lines.append(f'                <a class="quality-btn" href="{q["url"]}" '
+                             f'target="_blank">{q.get("icon", "")} {q["label"]}</a>')
+        body = "\n".join(lines)
+        entries.append(f'            {m["id"]}: `\n{body}\n            `')
+    return ",\n".join(entries)
+
+
+def build_html_page():
+    return (HTML_PAGE
+            .replace("<!--__MOVIE_CARDS__-->", build_movie_cards())
+            .replace("__MOVIE_LINKS__", build_movie_links_js()))
+
+
 @web_app.route('/')
 def home():
-    return HTML_PAGE, 200
+    return build_html_page(), 200
 
 def run_flask():
     port = int(os.environ.get("PORT", 10000))
     web_app.run(host="0.0.0.0", port=port)
 
+# --- CATALOGUE HELPERS ---
+def movie_versions(movie):
+    return movie.get("versions", [])
+
+
+def find_version(movie, lang_key):
+    for v in movie_versions(movie):
+        if v["lang_key"] == lang_key:
+            return v
+    return None
+
+
+def movie_callback(movie):
+    """Callback that opens a movie: straight to it if one version, else a chooser."""
+    if len(movie_versions(movie)) > 1:
+        return f"show_{movie['id']}_select"
+    return f"show_{movie['id']}"
+
+
+def version_buttons(movie):
+    buttons = [InlineKeyboardButton(v["language"], callback_data=f"show_{movie['id']}_{v['lang_key']}")
+               for v in movie_versions(movie)]
+    return [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+
+
+def quality_rows(qualities, per_row=2):
+    buttons = [InlineKeyboardButton(f"{q.get('icon', '')} {q['label']}".strip(), url=q["url"])
+               for q in qualities]
+    return [buttons[i:i + per_row] for i in range(0, len(buttons), per_row)]
+
+
+def build_keyboard(movie, version):
+    rows = []
+    if movie.get("trailer"):
+        rows.append([InlineKeyboardButton("Watch Trailer", url=movie["trailer"])])
+    rows.extend(quality_rows(version.get("qualities", [])))
+
+    others = [m for m in MOVIES if m["id"] != movie["id"]]
+    if others:
+        nav = [InlineKeyboardButton(m["title"], callback_data=movie_callback(m)) for m in others]
+        rows.extend([nav[i:i + 2] for i in range(0, len(nav), 2)])
+
+    rows.append([InlineKeyboardButton("Choice Movie Language",
+                                      callback_data=f"change_movie_lang_{movie['id']}")])
+    return rows
+
+
+async def send_version(movie, version, send_func):
+    caption = (f"*{movie['title']} Movie*\nIMDb Rating: {movie['rating']}\n"
+               f"Language: {version['language']}\n\nSelect quality:")
+    keyboard = InlineKeyboardMarkup(build_keyboard(movie, version))
+    try:
+        await send_func(photo=movie["poster"], caption=caption, parse_mode="Markdown", reply_markup=keyboard)
+    except Exception:
+        await send_func(text=caption, parse_mode="Markdown", reply_markup=keyboard)
+
+
+async def ask_version(query, movie):
+    await query.message.reply_text("Select Version:", reply_markup=InlineKeyboardMarkup(version_buttons(movie)))
+
+
 # --- KEYBOARD SETUP ---
-def get_language_keyboard(movie_name=""):
-    if not movie_name:
+def get_language_keyboard(movie_id=""):
+    if not movie_id:
         return [
             [InlineKeyboardButton("Kannada", callback_data="lang_kannada"), InlineKeyboardButton("Telugu", callback_data="lang_telugu")],
             [InlineKeyboardButton("Tamil", callback_data="lang_tamil"), InlineKeyboardButton("Hindi", callback_data="lang_hindi")],
             [InlineKeyboardButton("English", callback_data="lang_english"), InlineKeyboardButton("All Movies", callback_data="show_all_movies")]
         ]
 
-    prefix = f"movielang_{movie_name}_"
-    if movie_name == "karavali":
-        kn, te, ta, hi, en = "Kannada ✔️", "Telugu ❌", "Tamil ❌", "Hindi ❌", "English ❌"
-    elif movie_name == "jananayagan":
-        kn, te, ta, hi, en = "Kannada ❌", "Telugu ✔️", "Tamil ✔️", "Hindi ❌", "English ❌"
-    elif movie_name == "concity":
-        kn, te, ta, hi, en = "Kannada ✔️", "Telugu ❌", "Tamil ❌", "Hindi ❌", "English ❌"
-    else:
-        kn, te, ta, hi, en = "Kannada", "Telugu", "Tamil", "Hindi", "English"
+    movie = MOVIES_BY_ID.get(movie_id)
+    cells = []
+    for key, name in LANGUAGES:
+        mark = "\u2714\ufe0f" if movie and find_version(movie, key) else "\u274c"
+        cells.append(InlineKeyboardButton(f"{name} {mark}", callback_data=f"movielang_{movie_id}_{key}"))
 
-    return [
-        [InlineKeyboardButton(kn, callback_data=f"{prefix}kannada"), InlineKeyboardButton(te, callback_data=f"{prefix}telugu")],
-        [InlineKeyboardButton(ta, callback_data=f"{prefix}tamil"), InlineKeyboardButton(hi, callback_data=f"{prefix}hindi")],
-        [InlineKeyboardButton(en, callback_data=f"{prefix}english"), InlineKeyboardButton("All Movies", callback_data="show_all_movies")]
-    ]
+    return [cells[0:2], cells[2:4], [cells[4], InlineKeyboardButton("All Movies", callback_data="show_all_movies")]]
 
-# --- START COMMAND (UPDATED WITH FULL USER DETAILS) ---
+
 # --- START COMMAND ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = [
-        [InlineKeyboardButton("📱 Open Cinema Mini App", web_app=WebAppInfo(url=WEB_APP_URL))],
+        [InlineKeyboardButton("\U0001f4f1 Open Cinema Mini App", web_app=WebAppInfo(url=WEB_APP_URL))],
         [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")],
         [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")]
     ]
     await update.message.reply_text("Welcome to Cinema Station Bot!\n\nPlease select an option below:", reply_markup=InlineKeyboardMarkup(keyboard))
 
-# --- MOVIE FUNCTIONS ---
-async def send_karavali(send_func):
-    photo_url = "https://t.me/gowdruvlogs/14"
-    keyboard = [
-        [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/DxZ2RuvRrbs?si=CYvAeRd9jFpzgDxy")],
-        [InlineKeyboardButton("360p Quality", url="https://1024terabox.com/s/1rQeFDCT21E2-gMmJBJ2clA"), InlineKeyboardButton("480p Quality", url="https://1024terabox.com/s/1ljQnO4JuvIYbb1PK9jbPTw")],
-        [InlineKeyboardButton("720p HD Quality", url="https://1024terabox.com/s/1bHkTjOgqniKlvgUl4cbOgQ")],
-        [InlineKeyboardButton("JanaNayagan", callback_data="show_jananayagan_select"), InlineKeyboardButton("Con City", callback_data="show_con_city")],
-        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_karavali")]
-    ]
-    caption = "*Karavali Movie*\nIMDb Rating: 8.5/10\nLanguage: Kannada\n\nSelect quality:"
-    try:
-        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
-    except Exception:
-        await send_func(text=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
 
-async def send_jananayagan_telugu(send_func):
-    photo_url = "https://t.me/gowdruvlogs/19"
-    keyboard = [
-        [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o")],
-        [InlineKeyboardButton("Telugu 720p HD Quality", url="https://1024terabox.com/s/1pX6XdwTX4jJWfW61k6LdmA")],
-        [InlineKeyboardButton("Karavali", callback_data="show_karavali"), InlineKeyboardButton("Con City", callback_data="show_con_city")],
-        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")]
-    ]
-    caption = "*JanaNayagan Movie*\nIMDb Rating: 8.0/10\nLanguage: Telugu\n\nSelect quality:"
-    try:
-        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
-    except Exception:
-        await send_func(text=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
+# --- MOVIE LISTS ---
+async def show_language_movies(query, lang_key):
+    name = dict(LANGUAGES).get(lang_key, lang_key.title())
+    buttons = []
+    for movie in MOVIES:
+        version = find_version(movie, lang_key)
+        if not version:
+            continue
+        data = f"show_{movie['id']}" if len(movie_versions(movie)) == 1 else f"show_{movie['id']}_{lang_key}"
+        buttons.append(InlineKeyboardButton(f"{movie['title']} ({version['language']})", callback_data=data))
 
-async def send_jananayagan_tamil(send_func):
-    photo_url = "https://t.me/gowdruvlogs/19"
-    keyboard = [
-        [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/fJaAYcERf3Y?si=CDjzB6uJlqpkmT7o")],
-        [InlineKeyboardButton("Tamil 720p HD Quality", url="https://1024terabox.com/s/18kCLcMvas8vBNa-Ic-MOng")],
-        [InlineKeyboardButton("Karavali", callback_data="show_karavali"), InlineKeyboardButton("Con City", callback_data="show_con_city")],
-        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_jananayagan")]
-    ]
-    caption = "*JanaNayagan Movie*\nIMDb Rating: 8.0/10\nLanguage: Tamil\n\nSelect quality:"
-    try:
-        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
-    except Exception:
-        await send_func(text=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
-
-async def send_con_city(send_func):
-    photo_url = "https://t.me/gowdruvlogs/12"
-    keyboard = [
-        [InlineKeyboardButton("Watch Trailer", url="https://youtu.be/wT2VV6bq6hU?si=NwGjmJY1ioyPHmHU")],
-        [InlineKeyboardButton("400 MB", url="https://1024terabox.com/s/19SF9rxwtWoZH0iWynGaxdQ"), InlineKeyboardButton("700 MB", url="https://1024terabox.com/s/1FEuCxWX0yEBQ5-yjUF0TPQ")],
-        [InlineKeyboardButton("1.1 GB", url="https://1024terabox.com/s/1SNDuRV3we-NtpdVNDK4IKQ"), InlineKeyboardButton("1.6 GB", url="https://1024terabox.com/s/13FM9Zqz8EA5vgrlpwk29YA")],
-        [InlineKeyboardButton("2.3 GB", url="https://1024terabox.com/s/1HaWc9mnoSdbdz8rVtDlokQ"), InlineKeyboardButton("3.1 GB", url="https://1024terabox.com/s/1A9W0b-KDqiqCGmnsuqmMJA")],
-        [InlineKeyboardButton("Choice Movie Language", callback_data="change_movie_lang_concity")]
-    ]
-    caption = "*Con City Movie*\nIMDb Rating: 7.8/10\nLanguage: Kannada Dubbed\n\nSelect quality:"
-    try:
-        await send_func(photo=photo_url, caption=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
-    except Exception:
-        await send_func(text=caption, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
-
-async def show_language_movies(query, lang_code):
-    if lang_code == "kannada":
-        keyboard = [[InlineKeyboardButton("Karavali", callback_data="show_karavali")], [InlineKeyboardButton("Con City (Kannada Dubbed)", callback_data="show_con_city")]]
-        text = "*Available Kannada Movies:*"
-    elif lang_code == "telugu":
-        keyboard = [[InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu")]]
-        text = "*Available Telugu Movies:*"
-    elif lang_code == "tamil":
-        keyboard = [[InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")]]
-        text = "*Available Tamil Movies:*"
+    if buttons:
+        keyboard = [[b] for b in buttons]
+        text = f"*Available {name} Movies:*"
     else:
         keyboard = []
-        text = "❌ *No file / Movie not uploaded yet for this language.*"
+        text = "\u274c *No file / Movie not uploaded yet for this language.*"
 
     keyboard.append([InlineKeyboardButton("Choice Language", callback_data="open_language_menu")])
     await query.message.reply_text(text=text, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
 
-async def send_all_movies(send_func):
-    keyboard = [
-        [InlineKeyboardButton("Karavali (Kannada)", callback_data="show_karavali")],
-        [InlineKeyboardButton("JanaNayagan (Telugu)", callback_data="show_jananayagan_telugu"), InlineKeyboardButton("JanaNayagan (Tamil)", callback_data="show_jananayagan_tamil")],
-        [InlineKeyboardButton("Con City (Kannada)", callback_data="show_con_city")]
-    ]
-    await send_func(text="*Available Movies List:*", parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
 
+async def send_all_movies(send_func):
+    buttons = []
+    for movie in MOVIES:
+        for version in movie_versions(movie):
+            if len(movie_versions(movie)) == 1:
+                data = f"show_{movie['id']}"
+            else:
+                data = f"show_{movie['id']}_{version['lang_key']}"
+            buttons.append(InlineKeyboardButton(f"{movie['title']} ({version['language']})", callback_data=data))
+    rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+    await send_func(text="*Available Movies List:*", parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(rows))
+
+
+# --- MESSAGE HANDLER ---
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.lower().strip()
 
-    movie_key = ""
-    if any(k in text for k in ['karaval', 'karavali', 'karvali', 'karawali']): movie_key = "karavali"
-    elif any(k in text for k in ['jananagan', 'jananayagan', 'jana nayak']): movie_key = "jananayagan"
-    elif any(k in text for k in ['cool city', 'con city', 'concity']): movie_key = "concity"
+    for item in COMING_SOON:
+        if any(k in text for k in item.get("keywords", [])):
+            await update.message.reply_text(f"\U0001f3ac *{item['title']}* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
+            return
 
-    if any(k in text for k in ['kgf 1', 'kgf1']):
-        await update.message.reply_text("🎬 *KGF Chapter 1* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
-        return
-    elif any(k in text for k in ['kgf 2', 'kgf2']):
-        await update.message.reply_text("🎬 *KGF Chapter 2* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
-        return
+    for movie in MOVIES:
+        if any(k in text for k in movie.get("keywords", [])):
+            await update.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard(movie["id"])))
+            return
 
-    if movie_key:
-        await update.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard(movie_key)))
-    else:
-        await update.message.reply_text("Sorry, this movie is not available yet. Please use /start to view available options.")
+    await update.message.reply_text("Sorry, this movie is not available yet. Please use /start to view available options.")
 
+
+# --- BUTTON HANDLER ---
 async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
-    data = query.data
+    data = query.data or ""
 
     if data == "open_language_menu":
         await query.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard()))
+
     elif data == "prompt_search_movie":
         await query.message.reply_text("Type movie name in chat to search.")
+
+    elif data == "show_all_movies":
+        await send_all_movies(query.message.reply_text)
+
     elif data.startswith("change_movie_lang_"):
-        await query.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard(data.replace("change_movie_lang_", ""))))
+        movie_id = data[len("change_movie_lang_"):]
+        if movie_id in MOVIES_BY_ID:
+            await query.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard(movie_id)))
+
     elif data.startswith("movielang_"):
-        parts = data.split("_")
-        movie_key, selected_lang = parts[1], parts[2]
-        if movie_key == "karavali":
-            if selected_lang == "kannada": await send_karavali(query.message.reply_photo)
-            else: await query.message.reply_text("❌ *Movie not uploaded yet in this language.*", parse_mode="Markdown")
-        elif movie_key == "jananayagan":
-            if selected_lang == "telugu": await send_jananayagan_telugu(query.message.reply_photo)
-            elif selected_lang == "tamil": await send_jananayagan_tamil(query.message.reply_photo)
-            else: await query.message.reply_text("❌ *Movie not uploaded yet in this language.*", parse_mode="Markdown")
-        elif movie_key == "concity":
-            if selected_lang == "kannada": await send_con_city(query.message.reply_photo)
-            else: await query.message.reply_text("❌ *Movie not uploaded yet in this language.*", parse_mode="Markdown")
+        movie_id, _, lang_key = data[len("movielang_"):].rpartition("_")
+        movie = MOVIES_BY_ID.get(movie_id)
+        version = find_version(movie, lang_key) if movie else None
+        if version:
+            await send_version(movie, version, query.message.reply_photo)
+        else:
+            await query.message.reply_text("\u274c *Movie not uploaded yet in this language.*", parse_mode="Markdown")
+
     elif data.startswith("lang_"):
-        await show_language_movies(query, data.split("_")[1])
-    elif data == "show_karavali": await send_karavali(query.message.reply_photo)
-    elif data == "show_jananayagan_select":
-        keyboard = [[InlineKeyboardButton("Telugu", callback_data="show_jananayagan_telugu"), InlineKeyboardButton("Tamil", callback_data="show_jananayagan_tamil")]]
-        await query.message.reply_text("Select Version:", reply_markup=InlineKeyboardMarkup(keyboard))
-    elif data == "show_jananayagan_telugu": await send_jananayagan_telugu(query.message.reply_photo)
-    elif data == "show_jananayagan_tamil": await send_jananayagan_tamil(query.message.reply_photo)
-    elif data == "show_con_city": await send_con_city(query.message.reply_photo)
-    elif data == "show_all_movies": await send_all_movies(query.message.reply_text)
+        await show_language_movies(query, data[len("lang_"):])
+
+    elif data.startswith("show_"):
+        rest = data[len("show_"):]
+        if rest.endswith("_select"):
+            movie = MOVIES_BY_ID.get(rest[:-len("_select")])
+            if movie:
+                await ask_version(query, movie)
+        elif rest in MOVIES_BY_ID:
+            movie = MOVIES_BY_ID[rest]
+            versions = movie_versions(movie)
+            if len(versions) == 1:
+                await send_version(movie, versions[0], query.message.reply_photo)
+            elif versions:
+                await ask_version(query, movie)
+        else:
+            for movie in MOVIES:
+                prefix = f"{movie['id']}_"
+                if rest.startswith(prefix):
+                    version = find_version(movie, rest[len(prefix):])
+                    if version:
+                        await send_version(movie, version, query.message.reply_photo)
+                    break
+
 
 if __name__ == '__main__':
     threading.Thread(target=run_flask, daemon=True).start()
