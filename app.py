@@ -427,9 +427,19 @@ def is_admin(update):
 
 
 def admin_only(func):
+    """Run the handler only for ADMIN_ID. Anyone else gets one clear answer,
+    so a wrong ADMIN_ID looks different from a bot that is not running."""
     async def wrapper(update, context):
         if not is_admin(update):
-            print("Ignored admin command from user", getattr(update.effective_user, "id", "?"))
+            user_id = getattr(update.effective_user, "id", "?")
+            print(f"Blocked admin command from user {user_id} (ADMIN_ID is {ADMIN_ID})")
+            try:
+                await update.effective_message.reply_text(
+                    f"Not authorised.\n\nYour Telegram id is {user_id}.\n"
+                    f"If you are the admin, set ADMIN_ID = {user_id} in Render and redeploy."
+                )
+            except Exception:
+                pass
             return ConversationHandler.END
         return await func(update, context)
     return wrapper
