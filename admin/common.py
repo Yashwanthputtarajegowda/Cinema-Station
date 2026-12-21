@@ -1,11 +1,14 @@
 """Shared pieces for the admin bot: the guard, the draft and the rulebook."""
 
+import re
+
 from telegram.ext import ConversationHandler
 
 import catalogue
 from config import ADMIN_ID
 
 LANGUAGES = catalogue.LANGUAGES
+LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
 
 RULEBOOK = """CINEMA STATION ADMIN - INSTRUCTIONS
 
@@ -45,9 +48,15 @@ WHAT THE BOT REPLIES
   after qualities  Quality N saved: LABEL, then "Is that all, or are there more?"
   after SKIP       All set. <title> is saved in <LANGUAGE>. with the id
 
-REPLACE ONE QUALITY LINK
-  /editlink <LANGUAGE> <movie id> <number> <new link>
-  the number is the position of that quality, 1 is the first
+REPLACE ONE QUALITY LINK - /editlink
+  Step 1 of 4  language    one word, as above
+  Step 2 of 4  movie       the movie id, or the title
+  Step 3 of 4  number      which link to replace; the bot lists them numbered
+  Step 4 of 4  new value   LABEL | LINK, replaces the label and the link
+  the bot answers: Updated. Link N of <title> (LANGUAGE) is now: LABEL -> LINK
+
+  the same thing in one line, for an assistant:
+  /editlink <LANGUAGE> <movie id> <number> LABEL | LINK
 
 CHANGE A TITLE OR THE POSTER
   /editmovie <LANGUAGE> <movie id> <field> <value>

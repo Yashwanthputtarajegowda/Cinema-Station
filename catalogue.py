@@ -264,8 +264,8 @@ def update_movie(lang, movie_id, patch):
     return movie
 
 
-def update_link(lang, movie_id, index, url):
-    """Replace one quality link by its 1-based position."""
+def update_link(lang, movie_id, index, url, label=None):
+    """Replace one quality link by its 1-based position, and its label if given."""
     _require()
     movie = get_movie(lang, movie_id)
     if not movie:
@@ -284,7 +284,10 @@ def update_link(lang, movie_id, index, url):
     if not url.startswith("http"):
         raise CatalogueError("the new link must start with http")
 
-    qualities[position - 1] = dict(qualities[position - 1], url=url)
+    replacement = dict(qualities[position - 1], url=url)
+    if label:
+        replacement["label"] = label.strip()
+    qualities[position - 1] = replacement
     movie = dict(movie, qualities=qualities, updated_at=time.time())
     try:
         _col(lang).document(movie_id).set(movie)
