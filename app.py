@@ -1,42 +1,47 @@
+"""Cinema Station - public bot, private admin bot and the mini app.
+
+Storage is Firestore only, split by language (see catalogue.py).
+Nothing about a movie lives in this file.
+"""
+
 import asyncio
 import os
 import re
 import threading
-from datetime import date
-from flask import Flask
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
-from telegram.ext import (Application, CommandHandler, MessageHandler, CallbackQueryHandler,
-                          ConversationHandler, filters, ContextTypes)
 
-# 🔑 API Token (loaded from environment variables, never hardcoded)
+from flask import Flask, jsonify, request
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
+from telegram.ext import (Application, CallbackQueryHandler, CommandHandler,
+                          ContextTypes, ConversationHandler, MessageHandler, filters)
+
+import catalogue
+
+# ------------------------------------------------------------------ secrets
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 if not TOKEN:
     raise RuntimeError(
         "TELEGRAM_BOT_TOKEN is not set. Add TELEGRAM_BOT_TOKEN = <your BotFather "
-        "token> to the environment variables of this service, then restart it."
-    )
+        "token> to the environment variables of this service, then restart it.")
 
-# 👤 Admin ID - from the ADMIN_ID environment variable, not from this file.
-# The admin bot refuses to start unless this is set, so a missing value can
-# never silently open the bot to everyone.
+ADMIN_TOKEN = os.environ.get("ADMIN_BOT_TOKEN", "").strip()
+
 _admin_raw = (os.environ.get("ADMIN_ID") or "").strip()
 ADMIN_ID = int(_admin_raw) if _admin_raw.isdigit() else None
 
-# --- MOVIE CATALOGUE -------------------------------------------------------
-# Storage lives in catalogue.py: Firestore when FIREBASE_CREDENTIALS is set,
-# otherwise movies.json. This file only asks it for the catalogue.
-import catalogue
+ADMIN_API_KEY = (os.environ.get("ADMIN_API_KEY")
+                 or os.environ.get("ADMIN_KEY")
+                 or os.environ.get("API_KEY")
+                 or "").strip()
 
-LANGUAGES = [("kannada", "Kannada"), ("telugu", "Telugu"), ("tamil", "Tamil"),
-             ("hindi", "Hindi"), ("english", "English")]
-
-# WEB APP URL
 WEB_APP_URL = "https://my-telegram-bot-czk6.onrender.com"
 
-# --- FLASK WEB SERVER (For Mini App) ---
+LANGUAGES = catalogue.LANGUAGES
+
 web_app = Flask(__name__)
 
-HTML_PAGE = """<!DOCTYPE html>
+
+# -------------------------------------------------------------------- mini app
+HTML_PAGE = HTML_PAGE = """<!DOCTYPE html>
 <html>
 <head>
     <title>Cinema Station App</title>
@@ -98,11 +103,7 @@ HTML_PAGE = """<!DOCTYPE html>
     <input type="text" id="searchInput" class="search-box" placeholder="🔍 Search for movies..." onkeyup="filterMovies()">
 
     <!-- Category Tabs -->
-    <div class="tabs">
-        <button class="tab-btn active" onclick="filterCategory('All', this)">All Movies</button>
-        <button class="tab-btn" onclick="filterCategory('Kannada', this)">Kannada</button>
-        <button class="tab-btn" onclick="filterCategory('Telugu', this)">Telugu / Tamil</button>
-    </div>
+    <!--__TABS__-->
 
     <!--__MOVIE_CARDS__-->
 
@@ -160,283 +161,384 @@ HTML_PAGE = """<!DOCTYPE html>
 </body>
 </html>"""
 
-def build_movie_cards():
+
+def _tabs():
+    buttons = ['<button class="tab-btn active" onclick="filterCategory(\'all\', this)">All Movies</button>']
+    for lang in LANGUAGES:
+        buttons.append(
+            f'<button class="tab-btn" onclick="filterCategory(\'{lang}\', this)">{lang.capitalize()}</button>')
+    return '    <div class="tabs">\n        ' + "\n        ".join(buttons) + '\n    </div>'
+
+
+def _cards():
     cards = []
-    for m in catalogue.movies():
-        cards.append(
-            f'    <div class="movie-card" data-category="{m["tab"]}" data-title="{m["title"]}">\n'
-            f'        <img src="{m["card_image"]}" class="poster" alt="{m["title"]}">\n'
-            f'        <div class="details">\n'
-            f'            <div class="title">{m["emoji"]} {m["title"]} ({m["year"]})</div>\n'
-            f'            <div class="meta">\n'
-            f'                <span>{m["meta"]}</span>\n'
-            f'                <span class="rating">\u2b50 {m["rating"]}</span>\n'
-            f'            </div>\n'
-            f'            <div class="synopsis">{m["synopsis"]}</div>\n'
-            f'            <div class="btn-container">\n'
-            f'                <a class="btn btn-trailer" href="{m["trailer"]}" target="_blank">Trailer</a>\n'
-            f'                <button class="btn" onclick="openModal(\'{m["id"]}\')">Get Movie</button>\n'
-            f'            </div>\n'
-            f'        </div>\n'
-            f'    </div>'
-        )
+    for lang in LANGUAGES:
+        try:
+            items = catalogue.movies(lang)
+        except catalogue.CatalogueError:
+            continue
+        for movie in items:
+            title = movie.get("title", "Untitled")
+            trailer = movie.get("trailer") or ""
+            trailer_btn = (f'<a class="btn btn-trailer" href="{trailer}" target="_blank">Trailer</a>'
+                           if trailer else "")
+            cards.append(
+                f'    <div class="movie-card" data-category="{lang}" data-title="{title}">\n'
+                f'        <img src="{movie.get("poster", "")}" class="poster" alt="{title}">\n'
+                f'        <div class="details">\n'
+                f'            <div class="title">{title}</div>\n'
+                f'            <div class="meta"><span>{lang.capitalize()}</span></div>\n'
+                f'            <div class="btn-container">\n'
+                f'                {trailer_btn}\n'
+                f'                <button class="btn" onclick="openModal(\'{lang}__{movie.get("id")}\')">Get Movie</button>\n'
+                f'            </div>\n'
+                f'        </div>\n'
+                f'    </div>')
+    if not cards:
+        cards.append('    <div class="movie-card"><div class="details">'
+                     '<div class="title">No movies yet</div>'
+                     '<div class="synopsis">Nothing has been added to the catalogue yet.</div>'
+                     '</div></div>')
     return "\n\n".join(cards)
 
 
-def build_movie_links_js():
+def _links_js():
     entries = []
-    for m in catalogue.movies():
-        lines = []
-        for v in m.get("versions", []):
-            for q in v.get("qualities", []):
-                lines.append(f'                <a class="quality-btn" href="{q["url"]}" '
-                             f'target="_blank">{q.get("icon", "")} {q["label"]}</a>')
-        body = "\n".join(lines)
-        entries.append(f'            {m["id"]}: `\n{body}\n            `')
+    for lang in LANGUAGES:
+        try:
+            items = catalogue.movies(lang)
+        except catalogue.CatalogueError:
+            continue
+        for movie in items:
+            lines = [f'                <a class="quality-btn" href="{q["url"]}" target="_blank">'
+                     f'{q.get("icon", "")} {q["label"]}</a>'
+                     for q in movie.get("qualities", [])]
+            entries.append(f'            {lang}__{movie.get("id")}: `\n' + "\n".join(lines) + '\n            `')
     return ",\n".join(entries)
 
 
 def build_html_page():
     return (HTML_PAGE
-            .replace("<!--__MOVIE_CARDS__-->", build_movie_cards())
-            .replace("__MOVIE_LINKS__", build_movie_links_js()))
+            .replace("<!--__TABS__-->", _tabs())
+            .replace("<!--__MOVIE_CARDS__-->", _cards())
+            .replace("__MOVIE_LINKS__", _links_js()))
 
 
-@web_app.route('/')
+@web_app.route("/")
 def home():
     return build_html_page(), 200
 
 
-@web_app.route('/status')
+@web_app.route("/status")
 def status_route():
-    return catalogue.status(), 200
+    return jsonify(catalogue.status()), 200
+
+
+# ------------------------------------------------------------------ admin API
+def _api_key_ok():
+    if not ADMIN_API_KEY:
+        return False
+    given = (request.headers.get("X-Admin-Key")
+             or request.args.get("key")
+             or (request.get_json(silent=True) or {}).get("key")
+             or "")
+    return given.strip() == ADMIN_API_KEY
+
+
+def _api_guard():
+    if not ADMIN_API_KEY:
+        return jsonify({"ok": False, "error": "ADMIN_API_KEY is not set on the server"}), 503
+    if not _api_key_ok():
+        return jsonify({"ok": False, "error": "unauthorised"}), 401
+    return None
+
+
+def _fail(exc):
+    return jsonify({"ok": False, "error": str(exc)}), 400
+
+
+@web_app.route("/admin/movies", methods=["GET"])
+def api_list():
+    blocked = _api_guard()
+    if blocked:
+        return blocked
+    lang = request.args.get("lang")
+    try:
+        if lang:
+            return jsonify({"ok": True, "language": lang, "movies": catalogue.movies(lang, force=True)})
+        return jsonify({"ok": True, "languages": catalogue.all_movies(force=True)})
+    except catalogue.CatalogueError as exc:
+        return _fail(exc)
+
+
+@web_app.route("/admin/movies", methods=["POST"])
+def api_add():
+    blocked = _api_guard()
+    if blocked:
+        return blocked
+    body = request.get_json(silent=True) or {}
+    try:
+        saved = catalogue.save_movie(body.get("language", ""), body)
+        return jsonify({"ok": True, "movie": saved}), 201
+    except catalogue.CatalogueError as exc:
+        return _fail(exc)
+
+
+@web_app.route("/admin/movies/<lang>/<movie_id>", methods=["PATCH"])
+def api_edit(lang, movie_id):
+    blocked = _api_guard()
+    if blocked:
+        return blocked
+    body = request.get_json(silent=True) or {}
+    body.pop("key", None)
+    try:
+        return jsonify({"ok": True, "movie": catalogue.update_movie(lang, movie_id, body)})
+    except catalogue.CatalogueError as exc:
+        return _fail(exc)
+
+
+@web_app.route("/admin/movies/<lang>/<movie_id>/link", methods=["PATCH"])
+def api_link(lang, movie_id):
+    blocked = _api_guard()
+    if blocked:
+        return blocked
+    body = request.get_json(silent=True) or {}
+    try:
+        movie = catalogue.update_link(lang, movie_id, body.get("number"), body.get("url"))
+        return jsonify({"ok": True, "movie": movie})
+    except catalogue.CatalogueError as exc:
+        return _fail(exc)
+
+
+@web_app.route("/admin/movies/<lang>/<movie_id>", methods=["DELETE"])
+def api_delete(lang, movie_id):
+    blocked = _api_guard()
+    if blocked:
+        return blocked
+    try:
+        catalogue.delete_movie(lang, movie_id)
+        return jsonify({"ok": True, "deleted": f"{lang}/{movie_id}"})
+    except catalogue.CatalogueError as exc:
+        return _fail(exc)
+
 
 def run_flask():
     port = int(os.environ.get("PORT", 10000))
     web_app.run(host="0.0.0.0", port=port)
 
-# --- CATALOGUE HELPERS ---
-def movie_versions(movie):
-    return movie.get("versions", [])
+
+# ----------------------------------------------------------------- public bot
+def language_keyboard(movie_id=""):
+    if not movie_id:
+        rows = [[InlineKeyboardButton(name.capitalize(), callback_data=f"lang_{name}")
+                 for name in LANGUAGES[i:i + 2]] for i in range(0, len(LANGUAGES), 2)]
+        rows.append([InlineKeyboardButton("All Movies", callback_data="show_all")])
+        return rows
+
+    present = catalogue.languages_for(movie_id)
+    cells = []
+    for lang in LANGUAGES:
+        mark = "\u2714\ufe0f" if lang in present else "\u274c"
+        cells.append(InlineKeyboardButton(f"{lang.capitalize()} {mark}",
+                                          callback_data=f"movielang_{movie_id}_{lang}"))
+    return [cells[0:2], cells[2:4], [cells[4], InlineKeyboardButton("All Movies", callback_data="show_all")]]
 
 
-def find_version(movie, lang_key):
-    for v in movie_versions(movie):
-        if v["lang_key"] == lang_key:
-            return v
-    return None
-
-
-def movie_callback(movie):
-    """Callback that opens a movie: straight to it if one version, else a chooser."""
-    if len(movie_versions(movie)) > 1:
-        return f"show_{movie['id']}_select"
-    return f"show_{movie['id']}"
-
-
-def version_buttons(movie):
-    buttons = [InlineKeyboardButton(v["language"], callback_data=f"show_{movie['id']}_{v['lang_key']}")
-               for v in movie_versions(movie)]
-    return [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
-
-
-def quality_rows(qualities, per_row=2):
-    buttons = [InlineKeyboardButton(f"{q.get('icon', '')} {q['label']}".strip(), url=q["url"])
-               for q in qualities]
-    return [buttons[i:i + per_row] for i in range(0, len(buttons), per_row)]
-
-
-def build_keyboard(movie, version):
+def movie_keyboard(lang, movie, movie_id):
     rows = []
     if movie.get("trailer"):
         rows.append([InlineKeyboardButton("Watch Trailer", url=movie["trailer"])])
-    rows.extend(quality_rows(version.get("qualities", [])))
-
-    others = [m for m in catalogue.movies() if m["id"] != movie["id"]]
-    if others:
-        nav = [InlineKeyboardButton(m["title"], callback_data=movie_callback(m)) for m in others]
-        rows.extend([nav[i:i + 2] for i in range(0, len(nav), 2)])
-
-    rows.append([InlineKeyboardButton("Choice Movie Language",
-                                      callback_data=f"change_movie_lang_{movie['id']}")])
+    quality_buttons = [InlineKeyboardButton(f"{q.get('icon', '')} {q['label']}".strip(), url=q["url"])
+                       for q in movie.get("qualities", [])]
+    rows.extend([quality_buttons[i:i + 2] for i in range(0, len(quality_buttons), 2)])
+    rows.append([InlineKeyboardButton("Choice Movie Language", callback_data=f"change_movie_lang_{movie_id}")])
     return rows
 
 
-async def send_version(movie, version, send_func):
-    caption = (f"*{movie['title']} Movie*\nIMDb Rating: {movie['rating']}\n"
-               f"Language: {version['language']}\n\nSelect quality:")
-    keyboard = InlineKeyboardMarkup(build_keyboard(movie, version))
+async def send_movie(lang, movie, send_func):
+    caption = f"*{movie['title']}*\nLanguage: {lang.capitalize()}\n\nSelect quality:"
+    keyboard = InlineKeyboardMarkup(movie_keyboard(lang, movie, movie.get("id")))
     try:
         await send_func(photo=movie["poster"], caption=caption, parse_mode="Markdown", reply_markup=keyboard)
     except Exception:
         await send_func(text=caption, parse_mode="Markdown", reply_markup=keyboard)
 
 
-async def ask_version(query, movie):
-    await query.message.reply_text("Select Version:", reply_markup=InlineKeyboardMarkup(version_buttons(movie)))
-
-
-# --- KEYBOARD SETUP ---
-def get_language_keyboard(movie_id=""):
-    if not movie_id:
-        return [
-            [InlineKeyboardButton("Kannada", callback_data="lang_kannada"), InlineKeyboardButton("Telugu", callback_data="lang_telugu")],
-            [InlineKeyboardButton("Tamil", callback_data="lang_tamil"), InlineKeyboardButton("Hindi", callback_data="lang_hindi")],
-            [InlineKeyboardButton("English", callback_data="lang_english"), InlineKeyboardButton("All Movies", callback_data="show_all_movies")]
-        ]
-
-    movie = catalogue.get_movie(movie_id)
-    cells = []
-    for key, name in LANGUAGES:
-        mark = "\u2714\ufe0f" if movie and find_version(movie, key) else "\u274c"
-        cells.append(InlineKeyboardButton(f"{name} {mark}", callback_data=f"movielang_{movie_id}_{key}"))
-
-    return [cells[0:2], cells[2:4], [cells[4], InlineKeyboardButton("All Movies", callback_data="show_all_movies")]]
-
-
-# --- START COMMAND ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = [
-        [InlineKeyboardButton("\U0001f4f1 Open Cinema Mini App", web_app=WebAppInfo(url=WEB_APP_URL))],
+        [InlineKeyboardButton("Open Cinema Mini App", web_app=WebAppInfo(url=WEB_APP_URL))],
         [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")],
-        [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")]
+        [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")],
     ]
-    await update.message.reply_text("Welcome to Cinema Station Bot!\n\nPlease select an option below:", reply_markup=InlineKeyboardMarkup(keyboard))
+    await update.message.reply_text(
+        "Welcome to Cinema Station Bot!\n\nPlease select an option below:",
+        reply_markup=InlineKeyboardMarkup(keyboard))
 
 
-# --- MOVIE LISTS ---
-async def show_language_movies(query, lang_key):
-    name = dict(LANGUAGES).get(lang_key, lang_key.title())
-    buttons = []
-    for movie in catalogue.movies():
-        version = find_version(movie, lang_key)
-        if not version:
-            continue
-        data = f"show_{movie['id']}" if len(movie_versions(movie)) == 1 else f"show_{movie['id']}_{lang_key}"
-        buttons.append(InlineKeyboardButton(f"{movie['title']} ({version['language']})", callback_data=data))
+async def show_language_movies(query, lang):
+    try:
+        items = catalogue.movies(lang)
+    except catalogue.CatalogueError as exc:
+        await query.message.reply_text(f"Catalogue unavailable: {exc}")
+        return
 
-    if buttons:
-        keyboard = [[b] for b in buttons]
-        text = f"*Available {name} Movies:*"
+    if items:
+        keyboard = [[InlineKeyboardButton(m["title"], callback_data=f"show_{lang}_{m['id']}")] for m in items]
+        text = f"*Available {lang.capitalize()} Movies:*"
     else:
         keyboard = []
-        text = "\u274c *No file / Movie not uploaded yet for this language.*"
+        text = f"No movies added in {lang.capitalize()} yet."
 
     keyboard.append([InlineKeyboardButton("Choice Language", callback_data="open_language_menu")])
-    await query.message.reply_text(text=text, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
+    await query.message.reply_text(text=text, parse_mode="Markdown",
+                                   reply_markup=InlineKeyboardMarkup(keyboard))
 
 
 async def send_all_movies(send_func):
     buttons = []
-    for movie in catalogue.movies():
-        for version in movie_versions(movie):
-            if len(movie_versions(movie)) == 1:
-                data = f"show_{movie['id']}"
-            else:
-                data = f"show_{movie['id']}_{version['lang_key']}"
-            buttons.append(InlineKeyboardButton(f"{movie['title']} ({version['language']})", callback_data=data))
+    for lang in LANGUAGES:
+        try:
+            items = catalogue.movies(lang)
+        except catalogue.CatalogueError:
+            continue
+        for movie in items:
+            buttons.append(InlineKeyboardButton(f"{movie['title']} ({lang.capitalize()})",
+                                                callback_data=f"show_{lang}_{movie['id']}"))
+    if not buttons:
+        await send_func(text="No movies have been added yet.")
+        return
     rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
-    await send_func(text="*Available Movies List:*", parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(rows))
+    await send_func(text="*Available Movies List:*", parse_mode="Markdown",
+                    reply_markup=InlineKeyboardMarkup(rows))
 
 
-# --- MESSAGE HANDLER ---
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    text = update.message.text.lower().strip()
+    text = update.message.text or ""
+    try:
+        hits = catalogue.find_by_name(text)
+        empty = all(not catalogue.movies(lang) for lang in LANGUAGES)
+    except catalogue.CatalogueError as exc:
+        await update.message.reply_text(f"Catalogue unavailable: {exc}")
+        return
 
-    for item in catalogue.coming_soon():
-        if any(k in text for k in item.get("keywords", [])):
-            await update.message.reply_text(f"\U0001f3ac *{item['title']}* is currently being uploaded! Please check back soon.", parse_mode="Markdown")
-            return
+    if not hits:
+        if empty:
+            await update.message.reply_text("No movies have been added yet.")
+        else:
+            await update.message.reply_text(
+                "Sorry, this movie is not available yet. Please use /start to view the options.")
+        return
 
-    for movie in catalogue.movies():
-        if any(k in text for k in movie.get("keywords", [])):
-            await update.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard(movie["id"])))
-            return
+    if len(hits) == 1:
+        lang, movie = hits[0]
+        await send_movie(lang, movie, update.message.reply_photo)
+        return
 
-    await update.message.reply_text("Sorry, this movie is not available yet. Please use /start to view available options.")
+    buttons = [InlineKeyboardButton(lang.capitalize(), callback_data=f"show_{lang}_{movie['id']}")
+               for lang, movie in hits]
+    rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+    await update.message.reply_text(
+        f"{hits[0][1]['title']} is available in {len(hits)} languages. Which one?",
+        reply_markup=InlineKeyboardMarkup(rows))
 
 
-# --- BUTTON HANDLER ---
 async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
     data = query.data or ""
 
     if data == "open_language_menu":
-        await query.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard()))
-
+        await query.message.reply_text("Select Language:",
+                                       reply_markup=InlineKeyboardMarkup(language_keyboard()))
     elif data == "prompt_search_movie":
-        await query.message.reply_text("Type movie name in chat to search.")
-
-    elif data == "show_all_movies":
+        await query.message.reply_text("Type the movie name in chat to search.")
+    elif data == "show_all":
         await send_all_movies(query.message.reply_text)
-
-    elif data.startswith("change_movie_lang_"):
-        movie_id = data[len("change_movie_lang_"):]
-        if catalogue.get_movie(movie_id):
-            await query.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard(movie_id)))
-
-    elif data.startswith("movielang_"):
-        movie_id, _, lang_key = data[len("movielang_"):].rpartition("_")
-        movie = catalogue.get_movie(movie_id)
-        version = find_version(movie, lang_key) if movie else None
-        if version:
-            await send_version(movie, version, query.message.reply_photo)
-        else:
-            await query.message.reply_text("\u274c *Movie not uploaded yet in this language.*", parse_mode="Markdown")
-
     elif data.startswith("lang_"):
         await show_language_movies(query, data[len("lang_"):])
-
+    elif data.startswith("change_movie_lang_"):
+        movie_id = data[len("change_movie_lang_"):]
+        await query.message.reply_text("Select Language:",
+                                       reply_markup=InlineKeyboardMarkup(language_keyboard(movie_id)))
+    elif data.startswith("movielang_"):
+        movie_id, _, lang = data[len("movielang_"):].rpartition("_")
+        movie = catalogue.get_movie(lang, movie_id) if lang in LANGUAGES else None
+        if movie:
+            await send_movie(lang, movie, query.message.reply_photo)
+        else:
+            await query.message.reply_text("This movie is not in that language yet.")
     elif data.startswith("show_"):
         rest = data[len("show_"):]
-        if rest.endswith("_select"):
-            movie = catalogue.get_movie(rest[:-len("_select")])
+        lang, _, movie_id = rest.partition("_")
+        if lang in LANGUAGES:
+            movie = catalogue.get_movie(lang, movie_id)
             if movie:
-                await ask_version(query, movie)
-        elif catalogue.get_movie(rest):
-            movie = catalogue.get_movie(rest)
-            versions = movie_versions(movie)
-            if len(versions) == 1:
-                await send_version(movie, versions[0], query.message.reply_photo)
-            elif versions:
-                await ask_version(query, movie)
-        else:
-            for movie in catalogue.movies():
-                prefix = f"{movie['id']}_"
-                if rest.startswith(prefix):
-                    version = find_version(movie, rest[len(prefix):])
-                    if version:
-                        await send_version(movie, version, query.message.reply_photo)
-                    break
+                await send_movie(lang, movie, query.message.reply_photo)
 
 
-# =========================================================================
-# ADMIN BOT - private. You send the poster and the quality links here and it
-# writes them straight into the catalogue. Only ADMIN_ID can use it.
-# =========================================================================
-ADMIN_TOKEN = os.environ.get("ADMIN_BOT_TOKEN", "").strip()
-
-A_TITLE, A_LANG, A_RATING, A_POSTER, A_LINKS, A_CONFIRM = range(6)
+# ------------------------------------------------------------------ admin bot
+A_LANG, A_TITLE, A_POSTER, A_LINKS, A_CONFIRM = range(5)
 LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
+
+RULEBOOK = """CINEMA STATION ADMIN - how everything works
+
+Storage: Firestore, one folder per language.
+  languages/kannada/movies/karavali
+  languages/telugu/movies/karavali
+Each folder keeps its own title, poster and links. Deleting or editing in
+one folder never touches another language.
+
+Languages: kannada, telugu, tamil, hindi, english
+
+1. ADD A MOVIE (language first)
+   /addmovie
+   then send one message per step:
+     language -> kannada
+     title    -> Karavali
+     poster   -> https://t.me/yourchannel/14
+     links    -> one per line:  720p HD | https://1024terabox.com/s/xxxx
+   send /done to preview, then press Save.
+
+2. REPLACE ONE BROKEN LINK
+   /editlink <language> <movie id> <number> <new link>
+   /editlink kannada karavali 2 https://1024terabox.com/s/new
+   The number is the order shown by /listmovies kannada.
+
+3. CHANGE TITLE, POSTER OR TRAILER
+   /editmovie <language> <movie id> <field> <value>
+   /editmovie kannada karavali title Karavali (2026)
+
+4. DELETE - one language only
+   /deletemovie <language> <movie id>
+   then repeat with  yes  at the end to confirm.
+
+5. SEE WHAT IS THERE
+   /listmovies            every language
+   /listmovies telugu     one language
+   /status                storage backend and counts
+
+API - the same operations, for the assistant:
+   GET    /admin/movies?lang=kannada
+   POST   /admin/movies
+   PATCH  /admin/movies/<lang>/<id>
+   PATCH  /admin/movies/<lang>/<id>/link
+   DELETE /admin/movies/<lang>/<id>
+   every call needs ?key=<ADMIN_API_KEY>"""
 
 
 def is_admin(update):
     user = update.effective_user
-    return bool(user and user.id == ADMIN_ID)
+    return bool(user and ADMIN_ID and user.id == ADMIN_ID)
 
 
 def admin_only(func):
-    """Run the handler only for ADMIN_ID. Anyone else gets one clear answer,
-    so a wrong ADMIN_ID looks different from a bot that is not running."""
     async def wrapper(update, context):
         if not is_admin(update):
             user_id = getattr(update.effective_user, "id", "?")
             print(f"Blocked admin command from user {user_id} (ADMIN_ID is {ADMIN_ID})")
             try:
                 await update.effective_message.reply_text(
-                    f"Sorry, this bot is private.\n\nYour Telegram id is {user_id}."
-                )
+                    f"Sorry, this bot is private.\n\nYour Telegram id is {user_id}.")
             except Exception:
                 pass
             return ConversationHandler.END
@@ -448,84 +550,79 @@ def _draft(context):
     return context.user_data.setdefault("draft", {"qualities": []})
 
 
-def _build_doc(draft):
-    lang_key, lang_name = draft["lang"]
-    title = draft["title"]
-    return {
-        "id": catalogue.slug(title),
-        "title": title,
-        "emoji": "\U0001f3ac",
-        "year": str(date.today().year),
-        "rating": draft.get("rating") or "-",
-        "meta": f"{lang_name} \u2022 Cinema Station",
-        "synopsis": "",
-        "tab": "Kannada" if lang_key == "kannada" else "Telugu",
-        "card_image": draft["poster"],
-        "poster": draft["poster"],
-        "trailer": "",
-        "keywords": [title.lower()],
-        "versions": [{"lang_key": lang_key, "language": lang_name,
-                      "qualities": draft["qualities"]}],
-    }
+def _preview_text(draft):
+    lines = [f"language: {draft.get('language')}",
+             f"id: {draft.get('id')}",
+             f"title: {draft.get('title')}",
+             f"poster: {draft.get('poster')}",
+             "",
+             "links:"]
+    for n, q in enumerate(draft.get("qualities", []), 1):
+        lines.append(f"  {n}. {q['label']}  ->  {q['url']}")
+    return "\n".join(lines)
 
 
 @admin_only
 async def a_start(update, context):
-    await update.message.reply_text(
-        "Cinema Station admin bot\n\n"
-        "/newmovie - add a movie (title, language, rating, poster, quality links)\n"
-        "/listmovies - what is in the catalogue\n"
-        "/deletemovie <id> - remove one\n"
-        "/status - storage backend and movie count")
+    await update.message.reply_text(RULEBOOK)
 
 
 @admin_only
-async def a_newmovie(update, context):
+async def a_addmovie(update, context):
     context.user_data["draft"] = {"qualities": []}
-    await update.message.reply_text("New movie - step 1 of 5\n\nSend the title:\n\n/cancel to stop")
-    return A_TITLE
-
-
-async def a_title(update, context):
-    _draft(context)["title"] = update.message.text.strip()
-    buttons = [[InlineKeyboardButton(name, callback_data=f"alang_{key}")] for key, name in LANGUAGES]
-    await update.message.reply_text("Step 2 of 5 - pick the language:",
-                                    reply_markup=InlineKeyboardMarkup(buttons))
+    rows = [[InlineKeyboardButton(lang.capitalize(), callback_data=f"alang_{lang}")]
+            for lang in LANGUAGES]
+    await update.message.reply_text(
+        "Step 1 of 4 - send the language.\n"
+        "One of: " + ", ".join(LANGUAGES) + "\n\n/cancel to stop",
+        reply_markup=InlineKeyboardMarkup(rows))
     return A_LANG
 
 
 async def a_lang(update, context):
-    query = update.callback_query
-    await query.answer()
-    key = query.data[len("alang_"):]
-    name = dict(LANGUAGES).get(key, key.title())
-    _draft(context)["lang"] = (key, name)
-    await query.message.reply_text(f"Step 3 of 5 - rating for this {name} version "
-                                   "(for example 8.5/10), or /skip")
-    return A_RATING
+    if update.callback_query:
+        await update.callback_query.answer()
+        value = update.callback_query.data[len("alang_"):]
+        message = update.callback_query.message
+    else:
+        value = (update.message.text or "").strip().lower()
+        message = update.message
+
+    if value not in LANGUAGES:
+        await message.reply_text("That is not a language. Send one of: " + ", ".join(LANGUAGES))
+        return A_LANG
+
+    _draft(context)["language"] = value
+    await message.reply_text(f"Language: {value}\n\nStep 2 of 4 - send the title.")
+    return A_TITLE
 
 
-async def a_rating(update, context):
-    text = (update.message.text or "").strip()
-    _draft(context)["rating"] = "" if text.lower().startswith("/skip") else text
+async def a_title(update, context):
+    title = (update.message.text or "").strip()
+    if not title:
+        await update.message.reply_text("Send the title as text.")
+        return A_TITLE
+    draft = _draft(context)
+    draft["title"] = title
+    draft["id"] = catalogue.slug(title)
     await update.message.reply_text(
-        "Step 4 of 5 - poster link.\n\n"
-        "Send the https://t.me/... post link or an image URL.\n"
-        "A photo sent to this bot cannot be reused by the public bot, so it needs to be a link.")
+        f"Title: {title}\nid will be: {draft['id']}\n\n"
+        "Step 3 of 4 - send the poster link (https://t.me/... or an image URL).\n"
+        "A photo sent here cannot be reused by the public bot, so it must be a link.")
     return A_POSTER
 
 
 async def a_poster(update, context):
     if update.message.photo:
-        await update.message.reply_text("That is a photo. Send the link instead - a t.me post link or an image URL.")
+        await update.message.reply_text("That is a photo. Send the link instead.")
         return A_POSTER
     url = (update.message.text or "").strip()
     if not url.startswith("http"):
-        await update.message.reply_text("It needs to start with http. Send the poster link again.")
+        await update.message.reply_text("It must start with http. Send the poster link again.")
         return A_POSTER
     _draft(context)["poster"] = url
     await update.message.reply_text(
-        "Step 5 of 5 - quality links, one per line:\n\n"
+        "Step 4 of 4 - send the quality links, one per line:\n\n"
         "720p HD | https://1024terabox.com/s/xxxx\n"
         "480p | https://1024terabox.com/s/yyyy\n\n"
         "Send /done when finished.")
@@ -538,7 +635,12 @@ async def a_links(update, context):
         if not _draft(context)["qualities"]:
             await update.message.reply_text("No links yet. Send at least one as: label | url")
             return A_LINKS
-        return await a_preview(update, context)
+        buttons = [[InlineKeyboardButton("Save", callback_data="asave"),
+                    InlineKeyboardButton("Cancel", callback_data="acancel")]]
+        await update.message.reply_text(_preview_text(_draft(context)),
+                                        reply_markup=InlineKeyboardMarkup(buttons),
+                                        disable_web_page_preview=True)
+        return A_CONFIRM
 
     draft = _draft(context)
     added = 0
@@ -554,28 +656,11 @@ async def a_links(update, context):
             added += 1
 
     if added:
-        await update.message.reply_text(f"Added {added}. Total {len(draft['qualities'])}. "
-                                        "Send more, or /done.")
+        await update.message.reply_text(
+            f"Added {added}. Total {len(draft['qualities'])}. Send more, or /done.")
     else:
         await update.message.reply_text("Could not read that. Use: label | https://link")
     return A_LINKS
-
-
-async def a_preview(update, context):
-    draft = _draft(context)
-    doc = _build_doc(draft)
-    lines = [f"{doc['title']} ({doc['versions'][0]['language']})",
-             f"id: {doc['id']}",
-             f"rating: {doc['rating']}",
-             f"poster: {doc['poster']}",
-             "", "buttons:"]
-    for q in draft["qualities"]:
-        lines.append(f"  {q['label']}  ->  {q['url']}")
-    buttons = [[InlineKeyboardButton("Save", callback_data="asave"),
-                InlineKeyboardButton("Cancel", callback_data="acancel")]]
-    await update.message.reply_text("\n".join(lines), reply_markup=InlineKeyboardMarkup(buttons),
-                                    disable_web_page_preview=True)
-    return A_CONFIRM
 
 
 async def a_save(update, context):
@@ -586,11 +671,16 @@ async def a_save(update, context):
         await query.message.reply_text("Cancelled. Nothing was saved.")
         return ConversationHandler.END
 
-    doc = _build_doc(_draft(context))
-    saved = catalogue.save_movie(doc)
+    draft = _draft(context)
+    try:
+        saved = catalogue.save_movie(draft["language"], draft)
+    except catalogue.CatalogueError as exc:
+        await query.message.reply_text(f"Not saved: {exc}")
+        return ConversationHandler.END
+
     context.user_data.clear()
-    await query.message.reply_text(f"Saved {saved['id']}. It is live in Cinema Station now - "
-                                   "check with /start in the public bot.")
+    await query.message.reply_text(
+        f"Saved {saved['language']}/{saved['id']}. It is live for users now.")
     return ConversationHandler.END
 
 
@@ -603,46 +693,112 @@ async def a_cancel(update, context):
 
 @admin_only
 async def a_list(update, context):
-    items = catalogue.movies(force=True)
-    if not items:
-        await update.message.reply_text("The catalogue is empty.")
+    lang = (context.args[0].lower() if context.args else "")
+    if lang and lang not in LANGUAGES:
+        await update.message.reply_text("Unknown language. One of: " + ", ".join(LANGUAGES))
         return
-    lines = [f"{len(items)} movies (backend: {catalogue.backend()})", ""]
-    for m in items:
-        langs = ", ".join(v.get("language", "?") for v in m.get("versions", []))
-        lines.append(f"{m['id']} - {m['title']} ({langs})")
-    await update.message.reply_text("\n".join(lines))
+
+    langs = [lang] if lang else LANGUAGES
+    lines = []
+    for name in langs:
+        try:
+            items = catalogue.movies(name, force=True)
+        except catalogue.CatalogueError as exc:
+            lines.append(f"{name}: {exc}")
+            continue
+        if not items:
+            lines.append(f"{name}: (empty)")
+            continue
+        lines.append(f"{name}:")
+        for movie in items:
+            lines.append(f"  {movie['id']} - {movie['title']} ({len(movie.get('qualities', []))} links)")
+    await update.message.reply_text("\n".join(lines) or "Nothing yet.")
+
+
+@admin_only
+async def a_editlink(update, context):
+    if len(context.args) < 4:
+        await update.message.reply_text(
+            "Usage: /editlink <language> <movie id> <number> <new link>\n"
+            "Example: /editlink kannada karavali 2 https://1024terabox.com/s/new\n\n"
+            "See the numbers with /listmovies kannada")
+        return
+    lang, movie_id, number = context.args[0].lower(), context.args[1], context.args[2]
+    url = context.args[3]
+    try:
+        movie = catalogue.update_link(lang, movie_id, number, url)
+    except catalogue.CatalogueError as exc:
+        await update.message.reply_text(f"Not changed: {exc}")
+        return
+    await update.message.reply_text(f"Link {number} of {lang}/{movie_id} is now:\n{url}")
+
+
+@admin_only
+async def a_editmovie(update, context):
+    if len(context.args) < 4:
+        await update.message.reply_text(
+            "Usage: /editmovie <language> <movie id> <field> <value>\n"
+            "field is one of: title, poster, trailer\n"
+            "Example: /editmovie kannada karavali title Karavali (2026)")
+        return
+    lang, movie_id, field = context.args[0].lower(), context.args[1], context.args[2].lower()
+    value = " ".join(context.args[3:])
+    try:
+        movie = catalogue.update_movie(lang, movie_id, {field: value})
+    except catalogue.CatalogueError as exc:
+        await update.message.reply_text(f"Not changed: {exc}")
+        return
+    await update.message.reply_text(f"{field} of {lang}/{movie_id} is now:\n{movie.get(field) or '(empty)'}")
 
 
 @admin_only
 async def a_delete(update, context):
-    if not context.args:
-        await update.message.reply_text("Usage: /deletemovie <id>")
+    if len(context.args) < 2:
+        await update.message.reply_text(
+            "Usage: /deletemovie <language> <movie id>\n"
+            "It deletes from that one language folder only.\n"
+            "Add the word yes at the end to confirm.")
         return
-    movie_id = context.args[0].strip()
-    if not catalogue.get_movie(movie_id):
-        await update.message.reply_text(f"No movie with id {movie_id}. See /listmovies.")
+
+    lang, movie_id = context.args[0].lower(), context.args[1]
+    confirmed = len(context.args) > 2 and context.args[2].lower() == "yes"
+    movie = catalogue.get_movie(lang, movie_id) if lang in LANGUAGES else None
+    if not movie:
+        await update.message.reply_text(f"{movie_id} is not in the {lang} folder.")
         return
-    catalogue.delete_movie(movie_id)
-    await update.message.reply_text(f"Deleted {movie_id}.")
+
+    if not confirmed:
+        await update.message.reply_text(
+            f"About to delete {movie['title']} from {lang} only.\n"
+            f"Other languages are not touched.\n\n"
+            f"To confirm: /deletemovie {lang} {movie_id} yes")
+        return
+
+    try:
+        catalogue.delete_movie(lang, movie_id)
+    except catalogue.CatalogueError as exc:
+        await update.message.reply_text(f"Not deleted: {exc}")
+        return
+    await update.message.reply_text(f"Deleted {movie_id} from {lang}.")
 
 
 @admin_only
 async def a_status(update, context):
     info = catalogue.status()
-    await update.message.reply_text(
-        f"backend: {info['backend']}\nmovies: {info['movies']}\nerror: {info['error'] or 'none'}")
+    lines = [f"backend: {info['backend']}", f"error: {info['error'] or 'none'}", ""]
+    for lang, count in info["counts"].items():
+        lines.append(f"{lang}: {count}")
+    await update.message.reply_text("\n".join(lines))
 
 
 def build_admin_app():
     admin_app = Application.builder().token(ADMIN_TOKEN).build()
     admin_app.add_handler(ConversationHandler(
-        entry_points=[CommandHandler("newmovie", a_newmovie)],
+        entry_points=[CommandHandler("addmovie", a_addmovie)],
         states={
+            A_LANG: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_lang),
+                     CallbackQueryHandler(a_lang, pattern=r"^alang_")],
             A_TITLE: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_title)],
-            A_LANG: [CallbackQueryHandler(a_lang, pattern=r"^alang_")],
-            A_RATING: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_rating),
-                       CommandHandler("skip", a_rating)],
             A_POSTER: [MessageHandler((filters.TEXT | filters.PHOTO) & ~filters.COMMAND, a_poster)],
             A_LINKS: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_links),
                       CommandHandler("done", a_links)],
@@ -653,12 +809,14 @@ def build_admin_app():
     ))
     admin_app.add_handler(CommandHandler("start", a_start))
     admin_app.add_handler(CommandHandler("listmovies", a_list))
+    admin_app.add_handler(CommandHandler("editlink", a_editlink))
+    admin_app.add_handler(CommandHandler("editmovie", a_editmovie))
     admin_app.add_handler(CommandHandler("deletemovie", a_delete))
     admin_app.add_handler(CommandHandler("status", a_status))
     return admin_app
 
 
-# =========================================================================
+# --------------------------------------------------------------------- runner
 def build_public_app():
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
@@ -668,7 +826,6 @@ def build_public_app():
 
 
 async def start_bot(label, builder):
-    """Start one bot. A failure here must never stop the other bot."""
     try:
         application = builder()
     except Exception as exc:
@@ -689,7 +846,6 @@ async def start_bot(label, builder):
         print(f"{label} failed to start: {type(exc).__name__}: {exc}")
         if "Conflict" in type(exc).__name__ or "Conflict" in str(exc):
             print("Telegram says another process is already polling this token.")
-            print("Same token in two places, or two instances of this service running.")
         print("!" * 70)
         return None
 
@@ -704,33 +860,25 @@ async def run_bots():
     if not ADMIN_TOKEN:
         print("ADMIN_BOT_TOKEN not set - the admin bot is not running.")
     elif ADMIN_TOKEN == TOKEN:
-        print("!" * 70)
-        print("ADMIN_BOT_TOKEN is the SAME as TELEGRAM_BOT_TOKEN.")
-        print("Two pollers on one token do not work - Telegram blocks both.")
-        print("Put the admin bot's own token in ADMIN_BOT_TOKEN and redeploy.")
-        print("!" * 70)
+        print("ADMIN_BOT_TOKEN is the SAME as TELEGRAM_BOT_TOKEN - not starting the admin bot.")
     elif ADMIN_ID is None:
-        print("!" * 70)
         print("ADMIN_ID is not set (or is not a number) - the admin bot is NOT running.")
-        print("Add ADMIN_ID = your Telegram user id to the environment variables, then restart.")
-        print("!" * 70)
     else:
         admin = await start_bot("Admin bot", build_admin_app)
         if admin:
             started.append(admin)
             print("Admin bot enabled for user id", ADMIN_ID)
 
+    if not ADMIN_API_KEY:
+        print("ADMIN_API_KEY not set - the admin API will answer 503.")
+
     if not started:
-        print("!" * 70)
         print("NO BOT IS POLLING - nothing will answer in Telegram.")
-        print("Fix the tokens in the environment variables and restart the service.")
-        print("!" * 70)
 
     print(f"Polling {len(started)} bot(s) | catalogue backend: {catalogue.backend()}")
     await asyncio.Event().wait()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     threading.Thread(target=run_flask, daemon=True).start()
-    catalogue.seed_firestore()
     asyncio.run(run_bots())

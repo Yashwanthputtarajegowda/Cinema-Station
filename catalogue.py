@@ -1,11 +1,15 @@
-"""Storage for the movie catalogue.
+"""Firestore storage for the Cinema Station catalogue.
 
-Firestore is used when FIREBASE_CREDENTIALS is set in the environment,
-otherwise the repo's movies.json is used.  Both bots and the mini app read
-through this module, so there is exactly one source of truth.
+Layout - one folder per language, one document per movie in that language:
 
-An in-memory cache keeps Firestore reads down: reads are served from memory
-for CACHE_TTL seconds, and every write clears the cache immediately.
+    languages/<language>/movies/<movie_id>
+
+Each document carries its own title, poster, trailer and quality links, so
+deleting or editing a movie in one language can never touch another language.
+
+There is no file fallback: Firestore is the only store. If the credentials
+are missing or wrong, every operation raises CatalogueError and /status says
+exactly what is wrong, instead of serving stale data.
 """
 
 import base64
@@ -15,53 +19,53 @@ import re
 import threading
 import time
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-SEED_FILE = os.path.join(BASE_DIR, "movies.json")
-
-COLLECTION = "movies"
-META_DOC = ("meta", "state")
+LANGUAGES = ["kannada", "telugu", "tamil", "hindi", "english"]
+ROOT = "languages"
+SUB = "movies"
 CACHE_TTL = 60
 
 _lock = threading.RLock()
-_cache = None
-_cache_time = 0.0
-_backend = "file"
+_cache = {}        # lang -> list of movie dicts
+_cache_at = {}     # lang -> timestamp
+
 _db = None
-_init_error = None
+_backend = "none"
+_last_error = None
 
 
-# ---------------------------------------------------------------- connection
-def _init_firestore():
-    """Connect to Firestore if credentials are present. Never raises."""
-    global _db, _backend, _init_error
+class CatalogueError(Exception):
+    """Raised when the catalogue cannot be read or written."""
+
+
+# ------------------------------------------------------------------ connect
+def _init():
+    global _db, _backend, _last_error
     raw = (os.environ.get("FIREBASE_CREDENTIALS") or "").strip()
     if not raw:
-        _backend = "file"
+        _backend = "none"
+        _last_error = "FIREBASE_CREDENTIALS is not set"
+        print("Catalogue: no FIREBASE_CREDENTIALS - storage is disabled")
         return
+
     try:
         import firebase_admin
         from firebase_admin import credentials, firestore
 
-        if raw.startswith("{"):
-            info = json.loads(raw)
-        else:
-            info = json.loads(base64.b64decode(raw).decode("utf-8"))
-
+        info = json.loads(raw) if raw.startswith("{") else json.loads(
+            base64.b64decode(raw).decode("utf-8"))
         if not firebase_admin._apps:
             firebase_admin.initialize_app(credentials.Certificate(info))
-
         _db = firestore.client()
-        _db.collection(COLLECTION).limit(1).get()  # fail now, not on first click
+        _db.collection(ROOT).limit(1).get()      # fail here, not on a user tap
         _backend = "firestore"
-        print("Catalogue backend: Firestore (project %s)" % info.get("project_id"))
-    except Exception as exc:  # bad key, no network, wrong project ...
-        _init_error = "%s: %s" % (type(exc).__name__, exc)
+        _last_error = None
+        print("Catalogue: Firestore, project", info.get("project_id"))
+    except Exception as exc:
         _db = None
-        _backend = "file"
+        _backend = "none"
+        _last_error = f"{type(exc).__name__}: {exc}"
         print("!" * 70)
-        print("FIRESTORE NOT AVAILABLE - falling back to movies.json")
-        print("Reason:", _init_error)
-        print("Fix FIREBASE_CREDENTIALS in Render, then redeploy.")
+        print("FIRESTORE NOT AVAILABLE:", _last_error)
         print("!" * 70)
 
 
@@ -70,148 +74,233 @@ def backend():
 
 
 def status():
-    return {"backend": _backend, "movies": len(movies()), "error": _init_error}
-
-
-# ---------------------------------------------------------------- seed data
-def _seed():
+    counts = {}
     try:
-        with open(SEED_FILE, encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return {"movies": [], "coming_soon": []}
+        for lang in LANGUAGES:
+            counts[lang] = len(movies(lang))
+    except CatalogueError as exc:
+        counts = {"error": str(exc)}
+    return {"backend": _backend, "error": _last_error, "counts": counts}
 
 
-# ---------------------------------------------------------------- reading
-def _fetch_firestore():
-    docs = _db.collection(COLLECTION).stream()
-    out = []
-    for doc in docs:
+def _require():
+    if _db is None:
+        raise CatalogueError(
+            "Firestore is not available: " + (_last_error or "not configured"))
+
+
+def _col(lang):
+    return _db.collection(ROOT).document(lang).collection(SUB)
+
+
+# ------------------------------------------------------------------- reads
+def _fetch(lang):
+    docs = []
+    for doc in _col(lang).stream():
         data = doc.to_dict() or {}
         data.setdefault("id", doc.id)
-        if data.get("hidden"):
-            continue
-        out.append(data)
-    out.sort(key=lambda m: m.get("order", 0))
-    return out
+        data["language"] = lang
+        docs.append(data)
+    docs.sort(key=lambda m: (m.get("title") or "").lower())
+    return docs
 
 
-def movies(force=False):
-    """The catalogue, as a list of movie dicts."""
-    global _cache, _cache_time
+def movies(lang, force=False):
+    """Every movie in one language folder."""
+    if lang not in LANGUAGES:
+        raise CatalogueError(f"unknown language: {lang}")
+    _require()
     with _lock:
-        fresh = _cache is not None and (time.time() - _cache_time) < CACHE_TTL
+        fresh = (lang in _cache and time.time() - _cache_at.get(lang, 0) < CACHE_TTL)
         if fresh and not force:
-            return list(_cache)
-
-        if _backend == "firestore" and _db is not None:
-            try:
-                _cache = _fetch_firestore()
-                _cache_time = time.time()
-                return list(_cache)
-            except Exception as exc:
-                print("Firestore read failed, serving last known catalogue:", exc)
-
-        if _cache is None:
-            _cache = _seed().get("movies", [])
-            _cache_time = time.time()
-        return list(_cache)
+            return list(_cache[lang])
+        try:
+            _cache[lang] = _fetch(lang)
+            _cache_at[lang] = time.time()
+            return list(_cache[lang])
+        except CatalogueError:
+            raise
+        except Exception as exc:
+            raise CatalogueError(f"Firestore read failed: {exc}")
 
 
-def get_movie(movie_id):
-    for movie in movies():
+def all_movies(force=False):
+    """{language: [movies]} for every language."""
+    return {lang: movies(lang, force=force) for lang in LANGUAGES}
+
+
+def get_movie(lang, movie_id):
+    for movie in movies(lang):
         if movie.get("id") == movie_id:
             return movie
     return None
 
 
-def coming_soon():
-    if _backend == "firestore" and _db is not None:
+def find_by_name(text):
+    """[(lang, movie)] whose title or keywords match the typed text."""
+    text = (text or "").strip().lower()
+    if not text:
+        return []
+    hits = []
+    for lang in LANGUAGES:
         try:
-            snap = _db.document(*META_DOC).get()
-            if snap.exists:
-                return (snap.to_dict() or {}).get("coming_soon", [])
-        except Exception as exc:
-            print("Firestore coming_soon read failed:", exc)
-    return _seed().get("coming_soon", [])
+            items = movies(lang)
+        except CatalogueError:
+            continue
+        for movie in items:
+            keys = [movie.get("title", "").lower()] + [
+                k.lower() for k in movie.get("keywords", [])]
+            if any(key and key in text for key in keys):
+                hits.append((lang, movie))
+    return hits
 
 
-# ---------------------------------------------------------------- writing
+def languages_for(movie_id):
+    """Which language folders contain this movie id."""
+    found = []
+    for lang in LANGUAGES:
+        try:
+            if any(m.get("id") == movie_id for m in movies(lang)):
+                found.append(lang)
+        except CatalogueError:
+            continue
+    return found
+
+
+# ------------------------------------------------------------------ writes
 def slug(text, fallback="movie"):
-    slug_text = re.sub(r"[^a-z0-9]+", "_", (text or "").lower()).strip("_")
-    return (slug_text or fallback)[:20]
+    value = re.sub(r"[^a-z0-9]+", "_", (text or "").lower()).strip("_")
+    return (value or fallback)[:20]
 
 
-def save_movie(movie):
-    """Insert or update one movie. Returns the saved dict."""
+def _clean_qualities(qualities):
+    out = []
+    for item in qualities or []:
+        label = (item.get("label") or "").strip()
+        url = (item.get("url") or "").strip()
+        if not label or not url.startswith("http"):
+            raise CatalogueError(f"bad quality entry: {item}")
+        out.append({"label": label, "icon": item.get("icon") or "\U0001f4fa", "url": url})
+    if not out:
+        raise CatalogueError("a movie needs at least one quality link")
+    return out
+
+
+def save_movie(lang, data):
+    """Create or replace one movie inside one language folder."""
+    if lang not in LANGUAGES:
+        raise CatalogueError(f"unknown language: {lang}")
+    _require()
+
+    title = (data.get("title") or "").strip()
+    if not title:
+        raise CatalogueError("title is required")
+    poster = (data.get("poster") or "").strip()
+    if not poster.startswith("http"):
+        raise CatalogueError("poster must be an http(s) link")
+
+    movie_id = (data.get("id") or slug(title)).strip()
+    doc = {
+        "id": movie_id,
+        "title": title,
+        "poster": poster,
+        "trailer": (data.get("trailer") or "").strip(),
+        "qualities": _clean_qualities(data.get("qualities")),
+        "keywords": [k.strip().lower() for k in (data.get("keywords") or [title.lower()]) if k.strip()],
+        "language": lang,
+        "updated_at": time.time(),
+    }
+    try:
+        _col(lang).document(movie_id).set(doc)
+    except Exception as exc:
+        raise CatalogueError(f"Firestore write failed: {exc}")
+    invalidate(lang)
+    return doc
+
+
+def update_movie(lang, movie_id, patch):
+    """Change title, poster or trailer without touching the quality links."""
+    _require()
+    movie = get_movie(lang, movie_id)
+    if not movie:
+        raise CatalogueError(f"{movie_id} is not in the {lang} folder")
+
+    allowed = {"title", "poster", "trailer"}
+    changed = {}
+    for key, value in (patch or {}).items():
+        if key not in allowed:
+            raise CatalogueError(f"cannot change '{key}' here; use the link command")
+        value = (value or "").strip()
+        if key == "title" and not value:
+            raise CatalogueError("title cannot be empty")
+        if key in ("poster", "trailer") and value and not value.startswith("http"):
+            raise CatalogueError(f"{key} must be an http(s) link")
+        changed[key] = value
+
+    if not changed:
+        raise CatalogueError("nothing to change")
+
     movie = dict(movie)
-    movie["id"] = movie.get("id") or slug(movie.get("title"))
-    if _backend == "firestore" and _db is not None:
-        _db.collection(COLLECTION).document(movie["id"]).set(movie)
-    else:
-        _save_to_seed_file(movie)
-    invalidate()
+    movie.update(changed)
+    movie["updated_at"] = time.time()
+    try:
+        _col(lang).document(movie_id).set(movie)
+    except Exception as exc:
+        raise CatalogueError(f"Firestore write failed: {exc}")
+    invalidate(lang)
     return movie
 
 
-def delete_movie(movie_id):
-    if _backend == "firestore" and _db is not None:
-        _db.collection(COLLECTION).document(movie_id).delete()
-    else:
-        _save_to_seed_file(None, delete_id=movie_id)
-    invalidate()
+def update_link(lang, movie_id, index, url):
+    """Replace one quality link by its 1-based position."""
+    _require()
+    movie = get_movie(lang, movie_id)
+    if not movie:
+        raise CatalogueError(f"{movie_id} is not in the {lang} folder")
 
-
-def invalidate():
-    global _cache, _cache_time
-    with _lock:
-        _cache = None
-        _cache_time = 0.0
-
-
-def _save_to_seed_file(movie, delete_id=None):
-    """Fallback store: rewrite movies.json in place (lost on redeploy)."""
-    data = _seed()
-    items = data.setdefault("movies", [])
-    if delete_id:
-        items = [m for m in items if m.get("id") != delete_id]
-    else:
-        replaced = False
-        for i, m in enumerate(items):
-            if m.get("id") == movie["id"]:
-                items[i] = movie
-                replaced = True
-                break
-        if not replaced:
-            items.append(movie)
-    data["movies"] = items
-    with open(SEED_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-
-def seed_firestore():
-    """Copy movies.json into an empty Firestore collection, once."""
-    if _backend != "firestore" or _db is None:
-        return 0
+    qualities = list(movie.get("qualities") or [])
     try:
-        state = _db.document(*META_DOC).get()
-        if state.exists and (state.to_dict() or {}).get("seeded"):
-            return 0
-        seed = _seed()
-        count = 0
-        for movie in seed.get("movies", []):
-            _db.collection(COLLECTION).document(movie["id"]).set(movie)
-            count += 1
-        _db.document(*META_DOC).set(
-            {"seeded": True, "coming_soon": seed.get("coming_soon", [])}, merge=True
-        )
-        invalidate()
-        if count:
-            print("Seeded %d movies into Firestore from movies.json" % count)
-        return count
+        position = int(index)
+    except (TypeError, ValueError):
+        raise CatalogueError("link number must be a number")
+    if position < 1 or position > len(qualities):
+        raise CatalogueError(
+            f"{movie_id} has {len(qualities)} links, so the number must be 1 to {len(qualities)}")
+
+    url = (url or "").strip()
+    if not url.startswith("http"):
+        raise CatalogueError("the new link must start with http")
+
+    qualities[position - 1] = dict(qualities[position - 1], url=url)
+    movie = dict(movie, qualities=qualities, updated_at=time.time())
+    try:
+        _col(lang).document(movie_id).set(movie)
     except Exception as exc:
-        print("Seeding skipped:", exc)
-        return 0
+        raise CatalogueError(f"Firestore write failed: {exc}")
+    invalidate(lang)
+    return movie
 
 
-_init_firestore()
+def delete_movie(lang, movie_id):
+    """Delete one movie from one language folder only."""
+    _require()
+    if not get_movie(lang, movie_id):
+        raise CatalogueError(f"{movie_id} is not in the {lang} folder")
+    try:
+        _col(lang).document(movie_id).delete()
+    except Exception as exc:
+        raise CatalogueError(f"Firestore delete failed: {exc}")
+    invalidate(lang)
+
+
+def invalidate(lang=None):
+    with _lock:
+        if lang:
+            _cache.pop(lang, None)
+            _cache_at.pop(lang, None)
+        else:
+            _cache.clear()
+            _cache_at.clear()
+
+
+_init()
