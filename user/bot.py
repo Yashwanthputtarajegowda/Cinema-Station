@@ -15,8 +15,8 @@ async def start(update, context):
         [InlineKeyboardButton("Search Movie Name", callback_data="prompt_search_movie")],
     ]
     await update.message.reply_text(
-        "Welcome to Cinema Station Bot!\n\nPlease select an option below:",
-        reply_markup=InlineKeyboardMarkup(keyboard))
+        "<b>Welcome to Cinema Station Bot!</b>\n\nPlease select an option below:",
+        reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="HTML")
 
 
 def build_public_app():

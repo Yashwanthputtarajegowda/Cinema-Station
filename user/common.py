@@ -1,11 +1,17 @@
 """Pieces shared by the user-facing handlers."""
 
+import html as _html
+
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import catalogue
 from config import POSTER_CHANNEL_ID
 
 LANGUAGES = catalogue.LANGUAGES
+
+
+def esc(value):
+    return _html.escape(str(value if value is not None else ""), quote=False)
 
 
 def language_keyboard(movie_id=""):
@@ -39,10 +45,10 @@ def movie_keyboard(lang, movie, movie_id):
 async def deliver_movie(bot, chat_id, lang, movie):
     """Poster from the archive channel if we have one, else the link, else text."""
     tag = movie.get("title_tag") or ""
-    caption = f"*{movie['title']}*"
+    caption = f"<b>{esc(movie['title'])}</b>"
     if tag:
-        caption += f" - {tag}"
-    caption += f"\nLanguage: {lang.upper()}\n\nSelect quality:"
+        caption += f" - {esc(tag)}"
+    caption += f"\n<b>Language:</b> {lang.upper()}\n\nSelect quality:"
     keyboard = InlineKeyboardMarkup(movie_keyboard(lang, movie, movie.get("id")))
 
     if movie.get("poster_message_id"):
@@ -51,7 +57,7 @@ async def deliver_movie(bot, chat_id, lang, movie):
                 chat_id=chat_id,
                 from_chat_id=movie.get("poster_chat") or POSTER_CHANNEL_ID,
                 message_id=movie["poster_message_id"],
-                caption=caption, parse_mode="Markdown", reply_markup=keyboard)
+                caption=caption, parse_mode="HTML", reply_markup=keyboard)
             return
         except Exception as exc:
             print("copy_message failed, falling back:", exc)
@@ -64,5 +70,5 @@ async def deliver_movie(bot, chat_id, lang, movie):
         except Exception as exc:
             print("send_photo failed, falling back to text:", exc)
 
-    await bot.send_message(chat_id=chat_id, text=caption, parse_mode="Markdown",
+    await bot.send_message(chat_id=chat_id, text=caption, parse_mode="HTML",
                            reply_markup=keyboard)

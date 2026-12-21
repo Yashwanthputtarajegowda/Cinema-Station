@@ -4,7 +4,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import catalogue
 
-from .common import LANGUAGES, deliver_movie, language_keyboard
+from .common import LANGUAGES, deliver_movie, esc, language_keyboard
 
 
 async def show_language_movies(query, lang):
@@ -17,13 +17,13 @@ async def show_language_movies(query, lang):
     if items:
         keyboard = [[InlineKeyboardButton(m["title"], callback_data=f"show_{lang}_{m['id']}")]
                     for m in items]
-        text = f"*Available {lang.upper()} Movies:*"
+        text = f"<b>Available {lang.upper()} Movies</b>"
     else:
         keyboard = []
-        text = f"No movies added in {lang.upper()} yet."
+        text = f"<b>No movies added in {lang.upper()} yet.</b>"
 
     keyboard.append([InlineKeyboardButton("Choice Language", callback_data="open_language_menu")])
-    await query.message.reply_text(text=text, parse_mode="Markdown",
+    await query.message.reply_text(text=text, parse_mode="HTML",
                                    reply_markup=InlineKeyboardMarkup(keyboard))
 
 
@@ -41,7 +41,7 @@ async def send_all_movies(send_func):
         await send_func(text="No movies have been added yet.")
         return
     rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
-    await send_func(text="*Available Movies List:*", parse_mode="Markdown",
+    await send_func(text="<b>Available Movies List</b>", parse_mode="HTML",
                     reply_markup=InlineKeyboardMarkup(rows))
 
 
@@ -52,12 +52,14 @@ async def handle_callback(update, context):
 
     if data == "open_language_menu":
         await query.message.reply_text(
-            "Select Language:", reply_markup=InlineKeyboardMarkup(language_keyboard()))
+            "<b>Select Language</b>", reply_markup=InlineKeyboardMarkup(language_keyboard()),
+            parse_mode="HTML")
 
     elif data == "prompt_search_movie":
         await query.message.reply_text(
-            "Search your movie.\n\n"
-            "Type the movie name and send it - English or the movie's own script.")
+            "<b>Search your movie.</b>\n\n"
+            "Type the movie name and send it - English or the movie's own script.",
+            parse_mode="HTML")
 
     elif data == "show_all":
         await send_all_movies(query.message.reply_text)
@@ -71,7 +73,8 @@ async def handle_callback(update, context):
     elif data.startswith("change_movie_lang_"):
         movie_id = data[len("change_movie_lang_"):]
         await query.message.reply_text(
-            "Select Language:", reply_markup=InlineKeyboardMarkup(language_keyboard(movie_id)))
+            "<b>Select Language</b>", reply_markup=InlineKeyboardMarkup(language_keyboard(movie_id)),
+            parse_mode="HTML")
 
     elif data.startswith("movielang_"):
         movie_id, _, lang = data[len("movielang_"):].rpartition("_")

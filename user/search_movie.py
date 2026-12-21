@@ -4,7 +4,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import catalogue
 
-from .common import LANGUAGES, deliver_movie
+from .common import LANGUAGES, deliver_movie, esc
 
 
 async def handle_message(update, context):
@@ -23,10 +23,11 @@ async def handle_message(update, context):
 
     if not hits:
         if empty:
-            await update.message.reply_text("No movies have been added yet.")
+            await update.message.reply_text("<b>No movies have been added yet.</b>", parse_mode="HTML")
         else:
             await update.message.reply_text(
-                "Sorry, this movie is not available yet. Please use /start to view the options.")
+                "<b>Sorry, this movie is not available yet.</b>\n\n"
+                "Please use /start to view the options.", parse_mode="HTML")
         return
 
     if len(hits) == 1:
@@ -38,5 +39,6 @@ async def handle_message(update, context):
                for lang, movie in hits]
     rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
     await update.message.reply_text(
-        f"{hits[0][1]['title']} is available in {len(hits)} languages. Which one?",
-        reply_markup=InlineKeyboardMarkup(rows))
+        f"<b>{esc(hits[0][1]['title'])}</b> is available in {len(hits)} languages. "
+        "Which one?",
+        reply_markup=InlineKeyboardMarkup(rows), parse_mode="HTML")
