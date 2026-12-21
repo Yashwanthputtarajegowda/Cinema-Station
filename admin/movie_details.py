@@ -39,7 +39,7 @@ async def a_details(update, context):
         if not movie:
             await update.message.reply_text(f"Nothing called '{text}' in {lang.upper()}.")
             return ConversationHandler.END
-        await update.message.reply_text(_details(lang, movie))
+        await update.message.reply_text(_details(lang, movie), disable_web_page_preview=True)
         return ConversationHandler.END
 
     context.user_data["details"] = {}
@@ -71,7 +71,7 @@ async def g_movie(update, context):
             "Send the movie id or the title. See /listmovies " + lang.upper())
         return G_MOVIE
     context.user_data.pop("details", None)
-    await update.message.reply_text(_details(lang, movie))
+    await update.message.reply_text(_details(lang, movie), disable_web_page_preview=True)
     return ConversationHandler.END
 
 

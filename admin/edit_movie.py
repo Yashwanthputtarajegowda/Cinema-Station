@@ -39,7 +39,8 @@ async def a_editlink(update, context):
             await update.message.reply_text(f"Not changed: {exc}")
             return ConversationHandler.END
         await update.message.reply_text(
-            f"Updated. Link {number} of {lang.upper()}/{movie_id} is now:\n{label or '(same label)'}  ->  {url}")
+            f"Updated. Link {number} of {lang.upper()}/{movie_id} is now:\n{label or '(same label)'}  ->  {url}",
+            disable_web_page_preview=True)
         return ConversationHandler.END
 
     context.user_data["edit"] = {}
@@ -76,7 +77,8 @@ async def e_movie(update, context):
     await update.message.reply_text(
         f"{movie['title']} in {lang.upper()} has {count} link(s):\n\n"
         + _links_text(movie)
-        + "\n\nStep 3 of 4 - send the number of the link you want to replace.")
+        + "\n\nStep 3 of 4 - send the number of the link you want to replace.",
+        disable_web_page_preview=True)
     return E_LINK
 
 
@@ -95,7 +97,8 @@ async def e_link(update, context):
     current = movie["qualities"][number - 1]
     await update.message.reply_text(
         f"Link {number} is currently:\n{current['label']}  ->  {current['url']}\n\n"
-        "Step 4 of 4 - send the new label and link for it:\n\nLABEL | LINK")
+        "Step 4 of 4 - send the new label and link for it:\n\nLABEL | LINK",
+        disable_web_page_preview=True)
     return E_VALUE
 
 
@@ -105,7 +108,7 @@ async def e_value(update, context):
     if not match:
         await update.message.reply_text(
             "Could not read that. Send the label, a pipe, then the link:\n\n"
-            "LABEL | https://example.com/xxxx")
+            "LABEL | https://example.com/xxxx", disable_web_page_preview=True)
         return E_VALUE
 
     data = context.user_data["edit"]
@@ -119,7 +122,8 @@ async def e_value(update, context):
     context.user_data.pop("edit", None)
     await update.message.reply_text(
         f"Updated. Link {data['number']} of {data['movie']['title']} "
-        f"({data['language'].upper()}) is now:\n{label}  ->  {url}")
+        f"({data['language'].upper()}) is now:\n{label}  ->  {url}",
+        disable_web_page_preview=True)
     return ConversationHandler.END
 
 

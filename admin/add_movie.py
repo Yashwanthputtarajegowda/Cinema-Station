@@ -76,7 +76,7 @@ async def a_title(update, context):
         f"Title: {data['title']}\n"
         f"Local title: {data['title_local']}\n"
         f"Tag: {data['title_tag']}\n"
-        f"id: {data['id']}\n\n" + STEP3)
+        f"id: {data['id']}\n\n" + STEP3, disable_web_page_preview=True)
     return A_LINKS
 
 
@@ -87,7 +87,8 @@ async def a_links(update, context):
     if text.lower().lstrip("/").strip() in FINISH_WORDS:
         if not data["qualities"]:
             await update.message.reply_text(
-                "Send at least one link first, like  720p HD | https://example.com/xxxx")
+                "Send at least one link first, like  720p HD | https://example.com/xxxx",
+                disable_web_page_preview=True)
             return A_LINKS
         return await finish(update, context)
 
@@ -111,7 +112,7 @@ async def a_links(update, context):
     if not added:
         await update.message.reply_text(
             "Could not read that.\nSend the quality text and the link like this\n\n"
-            "720p HD | https://example.com/xxxx")
+            "720p HD | https://example.com/xxxx", disable_web_page_preview=True)
         return A_LINKS
 
     lines = [f"Quality {number} saved: {label}" for number, label in added]

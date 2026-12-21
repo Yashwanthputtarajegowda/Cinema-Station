@@ -73,7 +73,7 @@ async def n_value(update, context):
     if not match:
         await update.message.reply_text(
             "Could not read that. Send the label, a pipe, then the link:\n\n"
-            "LABEL | https://example.com/xxxx")
+            "LABEL | https://example.com/xxxx", disable_web_page_preview=True)
         return N_VALUE
 
     data = context.user_data["addlink"]
