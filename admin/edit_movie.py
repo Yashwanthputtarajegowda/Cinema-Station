@@ -8,30 +8,13 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 
 import catalogue
 
-from .common import LANGUAGES, LINK_RE, admin_only
+from .common import LANGUAGES, LINK_RE, admin_only, find_movie
 
 E_LANG, E_MOVIE, E_LINK, E_VALUE = range(4)
 M_LANG, M_MOVIE, M_FIELD, M_TITLE, M_POSTER = range(4, 9)
 
 LANGUAGE_PROMPT = ("send the language.\n"
                    "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
-
-
-def _find_movie(lang, text):
-    movie = catalogue.get_movie(lang, text)
-    if movie:
-        return movie
-    needle = (text or "").strip().lower()
-    if not needle:
-        return None
-    for candidate in catalogue.movies(lang):
-        keys = [candidate.get("title", "").lower(),
-                candidate.get("title_local", "").lower(),
-                candidate.get("title_tag", "").lower()] + [
-            k.lower() for k in candidate.get("keywords", [])]
-        if any(needle == key for key in keys):
-            return candidate
-    return None
 
 
 def _links_text(movie):
@@ -81,7 +64,7 @@ async def e_lang(update, context):
 async def e_movie(update, context):
     text = (update.message.text or "").strip()
     lang = context.user_data["edit"]["language"]
-    movie = _find_movie(lang, text)
+    movie = find_movie(lang, text)
     if not movie:
         await update.message.reply_text(
             f"Nothing called '{text}' in {lang.upper()}.\n"
@@ -177,7 +160,7 @@ async def m_lang(update, context):
 async def m_movie(update, context):
     text = (update.message.text or "").strip()
     lang = context.user_data["edit"]["language"]
-    movie = _find_movie(lang, text)
+    movie = find_movie(lang, text)
     if not movie:
         await update.message.reply_text(
             f"Nothing called '{text}' in {lang.upper()}.\n"

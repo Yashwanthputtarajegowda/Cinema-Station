@@ -74,9 +74,14 @@ CHANGE A TITLE OR THE POSTER - /editmovie
 
   quality links are not changed here - use /editlink for those
 
-DELETE ONE LANGUAGE
-  /deletemovie <LANGUAGE> <movie id>
-  then the same line with  yes  at the end
+DELETE ONE LANGUAGE - /deletemovie
+  Step 1 of 3  language    one word, as above
+  Step 2 of 3  movie       the movie id, or the title
+  Step 3 of 3  confirm     send yes
+  the bot shows what will go before you confirm: the three titles, the
+  number of links, and the poster
+  it deletes the document, every quality link, the titles, and the archived
+  poster message in the channel. The channel itself is not touched.
 
 CHECK
   /listmovies                every folder
@@ -109,6 +114,24 @@ def admin_only(func):
         return await func(update, context)
 
     return wrapper
+
+
+def find_movie(lang, text):
+    """A movie by id, or by any of its three titles."""
+    movie = catalogue.get_movie(lang, text)
+    if movie:
+        return movie
+    needle = (text or "").strip().lower()
+    if not needle:
+        return None
+    for candidate in catalogue.movies(lang):
+        keys = [candidate.get("title", "").lower(),
+                candidate.get("title_local", "").lower(),
+                candidate.get("title_tag", "").lower()] + [
+            k.lower() for k in candidate.get("keywords", [])]
+        if any(needle == key for key in keys):
+            return candidate
+    return None
 
 
 def draft(context):
