@@ -58,9 +58,19 @@ REPLACE ONE QUALITY LINK - /editlink
   the same thing in one line, for an assistant:
   /editlink <LANGUAGE> <movie id> <number> LABEL | LINK
 
-CHANGE A TITLE OR THE POSTER
+CHANGE A TITLE, THE POSTER OR THE TRAILER - /editmovie
   /editmovie <LANGUAGE> <movie id> <field> <value>
-  fields: title, title_local, poster, trailer
+  one field per command, the value is everything after the field:
+    title        the English title
+    title_local  the title in its own script
+    poster       the poster image link
+    trailer      the trailer link
+  examples:
+    /editmovie KANNADA karavali title Karavali (2026)
+    /editmovie KANNADA karavali title_local ಕರಾವಳಿ
+    /editmovie KANNADA karavali trailer https://youtu.be/xxxx
+  the bot answers: <field> of KANNADA/karavali is now: <value>
+  quality links are not changed here - use /editlink for those
 
 DELETE ONE LANGUAGE
   /deletemovie <LANGUAGE> <movie id>
