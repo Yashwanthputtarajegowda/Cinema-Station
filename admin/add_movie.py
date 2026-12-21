@@ -8,28 +8,28 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 import catalogue
 from config import POSTER_CHANNEL_ID
 
-from .common import LANGUAGES, admin_only, code, draft, esc, rulebook_text
+from .common import LANGUAGES, admin_only, draft, rulebook_text
 
 A_LANG, A_TITLE, A_POSTER, A_LINKS = range(4)
 FINISH_WORDS = {"skip", "done", "no", "no more", "finished", "stop"}
 LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
 
 
-STEP4 = ("<b>Poster saved.</b>\n\n"
-         "<b>Step 4 of 4</b> - send quality 1.\n"
+STEP4 = ("Poster saved.\n\n"
+         "Step 4 of 4 - send quality 1.\n"
          "Write the quality label yourself, whatever it is called, then a pipe, "
          "then the link.\n\n"
-         "<code>LABEL | LINK</code>\n\n"
-         "One quality per line. Send as many as the movie has, then reply <b>SKIP</b>.")
+         "LABEL | LINK\n\n"
+         "One quality per line. Send as many as the movie has, then reply SKIP.")
 
-STEP1 = ("<b>Step 1 of 4</b> - send the language.\n"
+STEP1 = ("Step 1 of 4 - send the language.\n"
          "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
 
 
 @admin_only
 async def a_addmovie(update, context):
     context.user_data["draft"] = {"qualities": []}
-    await update.message.reply_text(STEP1, parse_mode="HTML")
+    await update.message.reply_text(STEP1)
     return A_LANG
 
 
@@ -37,8 +37,8 @@ async def a_addmovie(update, context):
 async def a_start(update, context):
     """First contact: the instructions, then step 1 straight away."""
     context.user_data["draft"] = {"qualities": []}
-    await update.message.reply_text(rulebook_text(), parse_mode="HTML")
-    await update.message.reply_text(STEP1, parse_mode="HTML")
+    await update.message.reply_text(rulebook_text())
+    await update.message.reply_text(STEP1)
     return A_LANG
 
 
@@ -52,12 +52,11 @@ async def a_lang(update, context):
 
     draft(context)["language"] = value
     await update.message.reply_text(
-        f"<b>Language:</b> {value.upper()}\n\n"
-        "<b>Step 2 of 4</b> - send the title, three lines in ONE message:\n"
+        f"Language: {value.upper()}\n\n"
+        "Step 2 of 4 - send the title, three lines in ONE message:\n"
         "first line  = the English title\n"
         "second line = the same title in its own script\n"
-        "third line  = the print or version, for example HD Rip or Kannada Dubbed",
-        parse_mode="HTML")
+        "third line  = the print or version, for example HD Rip or Kannada Dubbed")
     return A_TITLE
 
 
@@ -77,12 +76,11 @@ async def a_title(update, context):
     data["title_tag"] = lines[2]
     data["id"] = catalogue.slug(lines[0])
     await update.message.reply_text(
-        f"<b>Title:</b> {esc(data['title'])}\n"
-        f"<b>Local title:</b> {esc(data['title_local'])}\n"
-        f"<b>Tag:</b> {esc(data['title_tag'])}\n"
-        f"<b>id:</b> {code(data['id'])}\n\n"
-        "<b>Step 3 of 4</b> - send the poster: the picture itself, or an image link.",
-        parse_mode="HTML")
+        f"Title: {data['title']}\n"
+        f"Local title: {data['title_local']}\n"
+        f"Tag: {data['title_tag']}\n"
+        f"id: {data['id']}\n\n"
+        "Step 3 of 4 - send the poster: the picture itself, or an image link.")
     return A_POSTER
 
 
@@ -106,7 +104,7 @@ async def a_poster(update, context):
         data["poster"] = ""
         data["poster_chat"] = POSTER_CHANNEL_ID
         data["poster_message_id"] = archived.message_id
-        await update.message.reply_text(STEP4, parse_mode="HTML")
+        await update.message.reply_text(STEP4)
         return A_LINKS
 
     url = (update.message.text or "").strip()
@@ -118,7 +116,7 @@ async def a_poster(update, context):
     data["poster"] = url
     data["poster_chat"] = None
     data["poster_message_id"] = None
-    await update.message.reply_text(STEP4, parse_mode="HTML")
+    await update.message.reply_text(STEP4)
     return A_LINKS
 
 
@@ -156,15 +154,15 @@ async def a_links(update, context):
             "720p HD | https://example.com/xxxx")
         return A_LINKS
 
-    lines = [f"<b>Quality {number}</b> saved: {esc(label)}" for number, label in added]
+    lines = [f"Quality {number} saved: {label}" for number, label in added]
     if bad:
         lines.append("")
-        lines.append(f"{len(bad)} line could not be read: {esc(bad[0])}")
+        lines.append(f"{len(bad)} line could not be read: {bad[0]}")
     lines += ["",
-              "<b>Is that all, or are there more?</b>",
+              "Is that all, or are there more?",
               "If there are more, send them directly.",
-              "If that is all, reply <b>SKIP</b>."]
-    await update.message.reply_text("\n".join(lines), parse_mode="HTML")
+              "If that is all, reply SKIP."]
+    await update.message.reply_text("\n".join(lines))
     return A_LINKS
 
 
@@ -177,15 +175,15 @@ async def finish(update, context):
         return ConversationHandler.END
 
     context.user_data.clear()
-    lines = [f"<b>All set.</b> {esc(saved['title'])} is saved in {saved['language'].upper()}.",
-             f"<b>id:</b> {code(saved['id'])}",
-             f"<b>links:</b> {len(saved['qualities'])}"]
+    lines = [f"All set. {saved['title']} is saved in {saved['language'].upper()}.",
+             f"id: {saved['id']}",
+             f"qualities: {len(saved['qualities'])}"]
     if saved.get("title_local"):
-        lines.append(f"<b>local title:</b> {esc(saved['title_local'])}")
+        lines.append(f"local title: {saved['title_local']}")
     if saved.get("title_tag"):
-        lines.append(f"<b>tag:</b> {esc(saved['title_tag'])}")
+        lines.append(f"tag: {saved['title_tag']}")
     lines += ["", "Users can find it now by typing the title."]
-    await update.message.reply_text("\n".join(lines), parse_mode="HTML")
+    await update.message.reply_text("\n".join(lines))
     return ConversationHandler.END
 
 

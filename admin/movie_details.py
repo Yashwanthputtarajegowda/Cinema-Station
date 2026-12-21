@@ -7,27 +7,27 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 
 import catalogue
 
-from .common import LANGUAGES, admin_only, code, esc, find_movie
+from .common import LANGUAGES, admin_only, find_movie
 
 G_LANG, G_MOVIE = range(2)
 
 
 def _details(lang, movie):
-    lines = [f"<b>{esc(movie.get('title', ''))} in {lang.upper()}</b>", ""]
-    lines.append(f"<b>title:</b> {esc(movie.get('title', ''))}")
-    lines.append(f"<b>local title:</b> {esc(movie.get('title_local') or '(none)')}")
-    lines.append(f"<b>tag:</b> {esc(movie.get('title_tag') or '(none)')}")
-    lines.append(f"<b>id:</b> {code(movie.get('id', ''))}")
+    lines = [f"{movie.get('title', '')} in {lang.upper()}", ""]
+    lines.append(f"title: {movie.get('title', '')}")
+    lines.append(f"local title: {movie.get('title_local') or '(none)'}")
+    lines.append(f"tag: {movie.get('title_tag') or '(none)'}")
+    lines.append(f"id: {movie.get('id', '')}")
     if movie.get("poster_message_id"):
-        lines.append(f"<b>poster:</b> the archived photo (message {movie['poster_message_id']})")
+        lines.append(f"poster: the archived photo (message {movie['poster_message_id']})")
     else:
-        lines.append(f"<b>poster:</b> {esc(movie.get('poster') or '(none)')}")
+        lines.append(f"poster: {movie.get('poster') or '(none)'}")
     count = len(movie.get("qualities", []))
-    lines.append(f"<b>links:</b> {count}")
+    lines.append(f"links: {count}")
     if count:
         lines.append("")
         for number, quality in enumerate(movie["qualities"], 1):
-            lines.append(f"{number}. {esc(quality['label'])}  ->  {code(quality['url'])}")
+            lines.append(f"{number}. {quality['label']}  ->  {quality['url']}")
     return "\n".join(lines)
 
 
@@ -43,7 +43,7 @@ async def a_details(update, context):
         if not movie:
             await update.message.reply_text(f"Nothing called '{text}' in {lang.upper()}.")
             return ConversationHandler.END
-        await update.message.reply_text(_details(lang, movie), parse_mode="HTML")
+        await update.message.reply_text(_details(lang, movie))
         return ConversationHandler.END
 
     context.user_data["details"] = {}
@@ -75,7 +75,7 @@ async def g_movie(update, context):
             "Send the movie id or the title. See /listmovies " + lang.upper())
         return G_MOVIE
     context.user_data.pop("details", None)
-    await update.message.reply_text(_details(lang, movie), parse_mode="HTML")
+    await update.message.reply_text(_details(lang, movie))
     return ConversationHandler.END
 
 
