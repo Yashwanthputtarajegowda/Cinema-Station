@@ -8,15 +8,15 @@ from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppI
 from telegram.ext import (Application, CommandHandler, MessageHandler, CallbackQueryHandler,
                           ConversationHandler, filters, ContextTypes)
 
-# 🔑 API Token (loaded from Render environment variables, never hardcoded)
+# 🔑 API Token (loaded from environment variables, never hardcoded)
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 if not TOKEN:
     raise RuntimeError(
-        "TELEGRAM_BOT_TOKEN is not set. Add it in Render -> Environment -> "
-        "TELEGRAM_BOT_TOKEN = <your BotFather token>, then redeploy."
+        "TELEGRAM_BOT_TOKEN is not set. Add TELEGRAM_BOT_TOKEN = <your BotFather "
+        "token> to the environment variables of this service, then restart it."
     )
 
-# 👤 Admin ID - from Render env var ADMIN_ID, not from this file.
+# 👤 Admin ID - from the ADMIN_ID environment variable, not from this file.
 # The admin bot refuses to start unless this is set, so a missing value can
 # never silently open the bot to everyone.
 _admin_raw = (os.environ.get("ADMIN_ID") or "").strip()
@@ -435,7 +435,7 @@ def admin_only(func):
             print(f"Blocked admin command from user {user_id} (ADMIN_ID is {ADMIN_ID})")
             try:
                 await update.effective_message.reply_text(
-                    f"Not authorised.\n\nYour Telegram id is {user_id}."
+                    f"Sorry, this bot is private.\n\nYour Telegram id is {user_id}."
                 )
             except Exception:
                 pass
@@ -674,7 +674,7 @@ async def start_bot(label, builder):
     except Exception as exc:
         print("!" * 70)
         print(f"{label} could not be created: {type(exc).__name__}: {exc}")
-        print("The token for this bot is wrong. Fix it in Render -> Environment.")
+        print("The token for this bot is wrong. Fix it in the environment variables.")
         print("!" * 70)
         return None
 
@@ -689,7 +689,7 @@ async def start_bot(label, builder):
         print(f"{label} failed to start: {type(exc).__name__}: {exc}")
         if "Conflict" in type(exc).__name__ or "Conflict" in str(exc):
             print("Telegram says another process is already polling this token.")
-            print("Same token in two places, or two Render services running.")
+            print("Same token in two places, or two instances of this service running.")
         print("!" * 70)
         return None
 
@@ -712,7 +712,7 @@ async def run_bots():
     elif ADMIN_ID is None:
         print("!" * 70)
         print("ADMIN_ID is not set (or is not a number) - the admin bot is NOT running.")
-        print("Add ADMIN_ID = your Telegram user id in Render -> Environment, then redeploy.")
+        print("Add ADMIN_ID = your Telegram user id to the environment variables, then restart.")
         print("!" * 70)
     else:
         admin = await start_bot("Admin bot", build_admin_app)
@@ -723,7 +723,7 @@ async def run_bots():
     if not started:
         print("!" * 70)
         print("NO BOT IS POLLING - nothing will answer in Telegram.")
-        print("Fix the tokens in Render -> Environment and redeploy.")
+        print("Fix the tokens in the environment variables and restart the service.")
         print("!" * 70)
 
     print(f"Polling {len(started)} bot(s) | catalogue backend: {catalogue.backend()}")

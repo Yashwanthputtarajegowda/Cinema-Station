@@ -7,7 +7,7 @@ Telegram bot + mini app. Flask serves the mini app, python-telegram-bot runs the
 No movie name, poster, trailer or download link is written inside `app.py` any more.
 Both the bot (inline buttons) and the mini app (the HTML page) are built from
 `movies.json` when the app starts. To add, edit or remove a movie, edit that file
-and push — Render redeploys and both places update together.
+and push — the service redeploys and both places update together.
 
 One movie looks like this:
 
