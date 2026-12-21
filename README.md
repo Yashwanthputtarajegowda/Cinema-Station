@@ -52,6 +52,25 @@ DELETE /admin/movies/<lang>/<id>
 
 Every `/admin` call needs `?key=<ADMIN_API_KEY>` or an `X-Admin-Key` header.
 
+## Posters that cannot break
+
+A `t.me/...` poster link points at one Telegram message. Delete that message and
+the poster dies. So a poster can also be a **photo archived in a private
+channel**:
+
+1. Make a private channel, add both bots to it (the admin bot as an admin).
+2. Put its id in `POSTER_CHANNEL_ID`.
+3. In `/addmovie`, send the poster as a photo. The admin bot copies it into the
+   channel and Firestore keeps only the channel id and the message id.
+4. The public bot then uses `copy_message`, so Telegram hands over the photo
+   itself - no `file_id`, which is per-bot and would not transfer.
+
+Delivery order in the public bot: archived photo, then poster link, then plain
+text. A broken poster never breaks the card.
+
+The mini app cannot use this: a browser cannot fetch a photo from a Telegram
+channel, so the web card shows the poster link only when it is a real image URL.
+
 ## Files
 
 - `app.py` — public bot, admin bot, mini app, admin API.
@@ -68,6 +87,7 @@ Every `/admin` call needs `?key=<ADMIN_API_KEY>` or an `X-Admin-Key` header.
 | `ADMIN_ID` | yes | your Telegram user id; the admin bot refuses everyone else |
 | `FIREBASE_CREDENTIALS` | yes | Firebase service account JSON, whole file or base64 |
 | `ADMIN_API_KEY` | yes | key for the `/admin` endpoints |
+| `POSTER_CHANNEL_ID` | optional | private channel id (like `-1001234567890`) where posters are archived |
 
 Reads are cached for 60 seconds; every write clears that language's cache
 immediately, so a new movie is visible to users at once.

@@ -35,6 +35,11 @@ ADMIN_API_KEY = (os.environ.get("ADMIN_API_KEY")
 
 WEB_APP_URL = "https://my-telegram-bot-czk6.onrender.com"
 
+# Private channel where posters are archived. Private channel ids look like
+# -1001234567890. Without it, posters have to be links.
+_poster_raw = (os.environ.get("POSTER_CHANNEL_ID") or "").strip()
+POSTER_CHANNEL_ID = int(_poster_raw) if _poster_raw.lstrip("-").isdigit() else None
+
 LANGUAGES = catalogue.LANGUAGES
 
 web_app = Flask(__name__)
@@ -355,13 +360,31 @@ def movie_keyboard(lang, movie, movie_id):
     return rows
 
 
-async def send_movie(lang, movie, send_func):
+async def deliver_movie(bot, chat_id, lang, movie):
+    """Poster from the archive channel if we have one, else the link, else text."""
     caption = f"*{movie['title']}*\nLanguage: {lang.capitalize()}\n\nSelect quality:"
     keyboard = InlineKeyboardMarkup(movie_keyboard(lang, movie, movie.get("id")))
-    try:
-        await send_func(photo=movie["poster"], caption=caption, parse_mode="Markdown", reply_markup=keyboard)
-    except Exception:
-        await send_func(text=caption, parse_mode="Markdown", reply_markup=keyboard)
+
+    if movie.get("poster_message_id"):
+        try:
+            await bot.copy_message(
+                chat_id=chat_id,
+                from_chat_id=movie.get("poster_chat") or POSTER_CHANNEL_ID,
+                message_id=movie["poster_message_id"],
+                caption=caption, parse_mode="Markdown", reply_markup=keyboard)
+            return
+        except Exception as exc:
+            print("copy_message failed, falling back:", exc)
+
+    if (movie.get("poster") or "").startswith("http"):
+        try:
+            await bot.send_photo(chat_id=chat_id, photo=movie["poster"], caption=caption,
+                                 parse_mode="Markdown", reply_markup=keyboard)
+            return
+        except Exception as exc:
+            print("send_photo failed, falling back to text:", exc)
+
+    await bot.send_message(chat_id=chat_id, text=caption, parse_mode="Markdown", reply_markup=keyboard)
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -431,7 +454,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if len(hits) == 1:
         lang, movie = hits[0]
-        await send_movie(lang, movie, update.message.reply_photo)
+        await deliver_movie(context.bot, update.effective_chat.id, lang, movie)
         return
 
     buttons = [InlineKeyboardButton(lang.capitalize(), callback_data=f"show_{lang}_{movie['id']}")
@@ -464,7 +487,7 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
         movie_id, _, lang = data[len("movielang_"):].rpartition("_")
         movie = catalogue.get_movie(lang, movie_id) if lang in LANGUAGES else None
         if movie:
-            await send_movie(lang, movie, query.message.reply_photo)
+            await deliver_movie(context.bot, query.message.chat_id, lang, movie)
         else:
             await query.message.reply_text("This movie is not in that language yet.")
     elif data.startswith("show_"):
@@ -473,7 +496,7 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
         if lang in LANGUAGES:
             movie = catalogue.get_movie(lang, movie_id)
             if movie:
-                await send_movie(lang, movie, query.message.reply_photo)
+                await deliver_movie(context.bot, query.message.chat_id, lang, movie)
 
 
 # ------------------------------------------------------------------ admin bot
@@ -554,7 +577,7 @@ def _preview_text(draft):
     lines = [f"language: {draft.get('language')}",
              f"id: {draft.get('id')}",
              f"title: {draft.get('title')}",
-             f"poster: {draft.get('poster')}",
+             f"poster: {'archive channel message ' + str(draft['poster_message_id']) if draft.get('poster_message_id') else draft.get('poster')}",
              "",
              "links:"]
     for n, q in enumerate(draft.get("qualities", []), 1):
@@ -607,20 +630,49 @@ async def a_title(update, context):
     draft["id"] = catalogue.slug(title)
     await update.message.reply_text(
         f"Title: {title}\nid will be: {draft['id']}\n\n"
-        "Step 3 of 4 - send the poster link (https://t.me/... or an image URL).\n"
-        "A photo sent here cannot be reused by the public bot, so it must be a link.")
+        "Step 3 of 4 - send the poster as a PHOTO (it is archived in the private "
+        "channel), or send a link.")
     return A_POSTER
 
 
 async def a_poster(update, context):
+    draft = _draft(context)
+
     if update.message.photo:
-        await update.message.reply_text("That is a photo. Send the link instead.")
-        return A_POSTER
+        if not POSTER_CHANNEL_ID:
+            await update.message.reply_text(
+                "Photos need the archive channel. Send the poster as a link instead.")
+            return A_POSTER
+        try:
+            archived = await context.bot.copy_message(
+                chat_id=POSTER_CHANNEL_ID,
+                from_chat_id=update.message.chat_id,
+                message_id=update.message.message_id)
+        except Exception as exc:
+            await update.message.reply_text(
+                f"Could not save the photo to the archive channel: {exc}\n"
+                "Send the poster as a link instead.")
+            return A_POSTER
+        draft["poster"] = ""
+        draft["poster_chat"] = POSTER_CHANNEL_ID
+        draft["poster_message_id"] = archived.message_id
+        await update.message.reply_text(
+            "Poster archived. Its message id is %d - it will not break if anything "
+            "in Telegram is deleted." % archived.message_id)
+        return await _ask_links(update, context)
+
     url = (update.message.text or "").strip()
     if not url.startswith("http"):
-        await update.message.reply_text("It must start with http. Send the poster link again.")
+        await update.message.reply_text(
+            "Send a photo, or a link that starts with http.")
         return A_POSTER
-    _draft(context)["poster"] = url
+    draft["poster"] = url
+    draft["poster_chat"] = None
+    draft["poster_message_id"] = None
+    return await _ask_links(update, context)
+
+
+async def _ask_links(update, context):
     await update.message.reply_text(
         "Step 4 of 4 - send the quality links, one per line:\n\n"
         "720p HD | https://1024terabox.com/s/xxxx\n"
@@ -871,6 +923,10 @@ async def run_bots():
 
     if not ADMIN_API_KEY:
         print("ADMIN_API_KEY not set - the admin API will answer 503.")
+    if not POSTER_CHANNEL_ID:
+        print("POSTER_CHANNEL_ID not set - posters must be links, photos cannot be archived.")
+    else:
+        print("Poster archive channel:", POSTER_CHANNEL_ID)
 
     if not started:
         print("NO BOT IS POLLING - nothing will answer in Telegram.")

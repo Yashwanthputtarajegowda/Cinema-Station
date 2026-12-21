@@ -78,6 +78,14 @@ Content-Type: application/json
 ```
 
 `id` is made from the title (`karavali`); send `"id"` to force one.
+
+Instead of `"poster"` you may send an archived poster:
+
+```json
+{"poster_chat": -1001234567890, "poster_message_id": 777}
+```
+
+Either a poster link or an archived message is required.
 Answer: `201 {"ok": true, "movie": {...}}`.
 
 Errors: `400` with `"unknown language"`, `"title is required"`,

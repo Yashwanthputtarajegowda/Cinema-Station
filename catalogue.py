@@ -195,15 +195,21 @@ def save_movie(lang, data):
     title = (data.get("title") or "").strip()
     if not title:
         raise CatalogueError("title is required")
+
     poster = (data.get("poster") or "").strip()
-    if not poster.startswith("http"):
-        raise CatalogueError("poster must be an http(s) link")
+    poster_chat = data.get("poster_chat")
+    poster_message_id = data.get("poster_message_id")
+    if not poster.startswith("http") and not (poster_chat and poster_message_id):
+        raise CatalogueError(
+            "poster needs either an http(s) link or a photo saved in the archive channel")
 
     movie_id = (data.get("id") or slug(title)).strip()
     doc = {
         "id": movie_id,
         "title": title,
         "poster": poster,
+        "poster_chat": poster_chat,
+        "poster_message_id": poster_message_id,
         "trailer": (data.get("trailer") or "").strip(),
         "qualities": _clean_qualities(data.get("qualities")),
         "keywords": [k.strip().lower() for k in (data.get("keywords") or [title.lower()]) if k.strip()],
