@@ -17,7 +17,7 @@ an assistant.
 
 WHAT A MOVIE IS
   One movie lives inside one language folder. The same film can exist in
-  several folders, each with its own titles, poster and links.
+  several folders, each with its own titles and links.
 
 THE THREE TITLES
   title        the English title
