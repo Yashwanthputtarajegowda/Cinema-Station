@@ -8,18 +8,29 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 import catalogue
 from config import POSTER_CHANNEL_ID
 
-from .common import LANGUAGES, admin_only, draft
+from .common import LANGUAGES, admin_only, draft, rulebook_text
 
 A_LANG, A_TITLE, A_POSTER, A_LINKS = range(4)
 LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
 
 
+STEP1 = ("Step 1 of 4 - send the language.\n"
+         "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
+
+
 @admin_only
 async def a_addmovie(update, context):
     context.user_data["draft"] = {"qualities": []}
-    await update.message.reply_text(
-        "Step 1 of 4 - send the language.\n"
-        "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
+    await update.message.reply_text(STEP1)
+    return A_LANG
+
+
+@admin_only
+async def a_start(update, context):
+    """First contact: the instructions, then step 1 straight away."""
+    context.user_data["draft"] = {"qualities": []}
+    await update.message.reply_text(rulebook_text())
+    await update.message.reply_text(STEP1)
     return A_LANG
 
 
@@ -156,7 +167,8 @@ async def a_cancel(update, context):
 
 def build_handler():
     return ConversationHandler(
-        entry_points=[CommandHandler("addmovie", a_addmovie)],
+        entry_points=[CommandHandler("start", a_start),
+                      CommandHandler("addmovie", a_addmovie)],
         states={
             A_LANG: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_lang)],
             A_TITLE: [MessageHandler(filters.TEXT & ~filters.COMMAND, a_title)],
