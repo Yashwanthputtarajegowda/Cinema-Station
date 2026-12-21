@@ -12,7 +12,7 @@ def build_admin_app():
     app.add_handler(add_movie.build_handler())
     app.add_handler(CommandHandler("listmovies", list_movies.a_list))
     app.add_handler(edit_movie.build_editlink_handler())
-    app.add_handler(CommandHandler("editmovie", edit_movie.a_editmovie))
+    app.add_handler(edit_movie.build_editmovie_handler())
     app.add_handler(CommandHandler("deletemovie", delete_movie.a_delete))
     app.add_handler(CommandHandler("status", status.a_status))
     return app

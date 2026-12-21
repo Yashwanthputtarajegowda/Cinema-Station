@@ -28,8 +28,6 @@ def language_keyboard(movie_id=""):
 
 def movie_keyboard(lang, movie, movie_id):
     rows = []
-    if movie.get("trailer"):
-        rows.append([InlineKeyboardButton("Watch Trailer", url=movie["trailer"])])
     quality_buttons = [InlineKeyboardButton(f"{q.get('icon', '')} {q['label']}".strip(), url=q["url"])
                        for q in movie.get("qualities", [])]
     rows.extend([quality_buttons[i:i + 2] for i in range(0, len(quality_buttons), 2)])
@@ -40,7 +38,11 @@ def movie_keyboard(lang, movie, movie_id):
 
 async def deliver_movie(bot, chat_id, lang, movie):
     """Poster from the archive channel if we have one, else the link, else text."""
-    caption = f"*{movie['title']}*\nLanguage: {lang.upper()}\n\nSelect quality:"
+    tag = movie.get("title_tag") or ""
+    caption = f"*{movie['title']}*"
+    if tag:
+        caption += f" - {tag}"
+    caption += f"\nLanguage: {lang.upper()}\n\nSelect quality:"
     keyboard = InlineKeyboardMarkup(movie_keyboard(lang, movie, movie.get("id")))
 
     if movie.get("poster_message_id"):

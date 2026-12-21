@@ -24,10 +24,12 @@ ADD A MOVIE - send /addmovie, or just /start
                       KANNADA, ENGLISH, TELUGU, TAMIL, HINDI, MALAYALAM,
                       MARATHI, BENGALI, GUJARATI, PUNJABI, ODIA, ASSAMESE,
                       URDU, BHOJPURI
-  Step 2  title       two lines in ONE message, both required:
+  Step 2  title       three lines in ONE message, all required:
                         first line  = the English title
                         second line = the same title in its own script
-                      a user can then search in either script
+                        third line  = the print or version, for example
+                                      HD Rip, Kannada Dubbed, Theatre Print
+                      a user can search in any of the three
   Step 3  poster      the picture itself, or an image link starting with http
   Step 4  qualities   LABEL | LINK, one quality per line
                       the label is free text - write whatever the quality is
@@ -58,18 +60,18 @@ REPLACE ONE QUALITY LINK - /editlink
   the same thing in one line, for an assistant:
   /editlink <LANGUAGE> <movie id> <number> LABEL | LINK
 
-CHANGE A TITLE, THE POSTER OR THE TRAILER - /editmovie
-  /editmovie <LANGUAGE> <movie id> <field> <value>
-  one field per command, the value is everything after the field:
-    title        the English title
-    title_local  the title in its own script
-    poster       the poster image link
-    trailer      the trailer link
-  examples:
-    /editmovie KANNADA karavali title Karavali (2026)
-    /editmovie KANNADA karavali title_local ಕರಾವಳಿ
-    /editmovie KANNADA karavali trailer https://youtu.be/xxxx
-  the bot answers: <field> of KANNADA/karavali is now: <value>
+CHANGE A TITLE OR THE POSTER - /editmovie
+  Step 1 of 4  language    one word, as above
+  Step 2 of 4  movie       the movie id, or the title
+  Step 3 of 4  what        title or poster - only these two
+  Step 4 of 4  new value
+               for title: three lines in ONE message
+                 first line  = the English title
+                 second line = the same title in its own script
+                 third line  = the print or version
+               for poster: the picture itself, or an image link
+  the bot answers: Updated. <LANGUAGE>/<movie id> is now: with the new values
+
   quality links are not changed here - use /editlink for those
 
 DELETE ONE LANGUAGE

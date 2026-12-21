@@ -145,17 +145,15 @@ def _cards():
             continue
         for movie in items:
             title = movie.get("title", "Untitled")
-            trailer = movie.get("trailer") or ""
-            trailer_btn = (f'<a class="btn btn-trailer" href="{trailer}" target="_blank">Trailer</a>'
-                           if trailer else "")
+            tag = movie.get("title_tag") or ""
             cards.append(
                 f'    <div class="movie-card" data-category="{lang}" data-title="{title}">\n'
                 f'        <img src="{movie.get("poster", "")}" class="poster" alt="{title}">\n'
                 f'        <div class="details">\n'
                 f'            <div class="title">{title}</div>\n'
-                f'            <div class="meta"><span>{lang.upper()}</span></div>\n'
+                f'            <div class="meta"><span>{lang.upper()}{" - " + tag if tag else ""}</span></div>\n'
                 f'            <div class="btn-container">\n'
-                f'                {trailer_btn}\n'
+
                 f'                <button class="btn" onclick="openModal(\'{lang}__{movie.get("id")}\')">Get Movie</button>\n'
                 f'            </div>\n'
                 f'        </div>\n'

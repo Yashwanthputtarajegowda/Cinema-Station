@@ -53,28 +53,32 @@ async def a_lang(update, context):
     draft(context)["language"] = value
     await update.message.reply_text(
         f"Language: {value.upper()}\n\n"
-        "Step 2 of 4 - send the title.\n"
-        "First line: the English title.\n"
-        "Second line: the same title in its own script.")
+        "Step 2 of 4 - send the title, three lines in ONE message:\n"
+        "first line  = the English title\n"
+        "second line = the same title in its own script\n"
+        "third line  = the print or version, for example HD Rip or Kannada Dubbed")
     return A_TITLE
 
 
 async def a_title(update, context):
     lines = [line.strip() for line in (update.message.text or "").splitlines() if line.strip()]
-    if len(lines) < 2:
+    if len(lines) < 3:
         await update.message.reply_text(
-            "Both titles are needed, in one message, two lines:\n\n"
+            "Three lines are needed, in one message:\n\n"
             "first line  = the English title\n"
-            "second line = the same title in its own script")
+            "second line = the same title in its own script\n"
+            "third line  = the print or version")
         return A_TITLE
 
     data = draft(context)
     data["title"] = lines[0]
     data["title_local"] = lines[1]
+    data["title_tag"] = lines[2]
     data["id"] = catalogue.slug(lines[0])
     await update.message.reply_text(
         f"Title: {data['title']}\n"
         f"Local title: {data['title_local']}\n"
+        f"Tag: {data['title_tag']}\n"
         f"id: {data['id']}\n\n"
         "Step 3 of 4 - send the poster: the picture itself, or an image link.")
     return A_POSTER
@@ -176,6 +180,8 @@ async def finish(update, context):
              f"qualities: {len(saved['qualities'])}"]
     if saved.get("title_local"):
         lines.append(f"local title: {saved['title_local']}")
+    if saved.get("title_tag"):
+        lines.append(f"tag: {saved['title_tag']}")
     lines += ["", "Users can find it now by typing the title."]
     await update.message.reply_text("\n".join(lines))
     return ConversationHandler.END

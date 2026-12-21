@@ -4,7 +4,7 @@ Layout - one folder per language, one document per movie in that language:
 
     languages/<language>/movies/<movie_id>
 
-Each document carries its own title, poster, trailer and quality links, so
+Each document carries its own titles, poster and quality links, so
 deleting or editing a movie in one language can never touch another language.
 
 There is no file fallback: Firestore is the only store. If the credentials
@@ -151,7 +151,8 @@ def find_by_name(text):
             continue
         for movie in items:
             keys = [movie.get("title", "").lower(),
-                    movie.get("title_local", "").lower()] + [
+                    movie.get("title_local", "").lower(),
+                    movie.get("title_tag", "").lower()] + [
                 k.lower() for k in movie.get("keywords", [])]
             if any(key and key in text for key in keys):
                 hits.append((lang, movie))
@@ -211,14 +212,15 @@ def save_movie(lang, data):
         "id": movie_id,
         "title": title,
         "title_local": (data.get("title_local") or "").strip(),
+        "title_tag": (data.get("title_tag") or "").strip(),
         "poster": poster,
         "poster_chat": poster_chat,
         "poster_message_id": poster_message_id,
-        "trailer": (data.get("trailer") or "").strip(),
         "qualities": _clean_qualities(data.get("qualities")),
         "keywords": [k.strip().lower() for k in (
             data.get("keywords")
-            or [title.lower(), (data.get("title_local") or "").strip().lower()]
+            or [title.lower(), (data.get("title_local") or "").strip().lower(),
+                (data.get("title_tag") or "").strip().lower()]
         ) if k.strip()],
         "language": lang,
         "updated_at": time.time(),
@@ -232,13 +234,14 @@ def save_movie(lang, data):
 
 
 def update_movie(lang, movie_id, patch):
-    """Change title, poster or trailer without touching the quality links."""
+    """Change a title, the tag or the poster without touching the quality links."""
     _require()
     movie = get_movie(lang, movie_id)
     if not movie:
         raise CatalogueError(f"{movie_id} is not in the {lang} folder")
 
-    allowed = {"title", "title_local", "poster", "trailer"}
+    allowed = {"title", "title_local", "title_tag", "poster",
+               "poster_chat", "poster_message_id"}
     changed = {}
     for key, value in (patch or {}).items():
         if key not in allowed:
@@ -246,8 +249,8 @@ def update_movie(lang, movie_id, patch):
         value = (value or "").strip()
         if key == "title" and not value:
             raise CatalogueError("title cannot be empty")
-        if key in ("poster", "trailer") and value and not value.startswith("http"):
-            raise CatalogueError(f"{key} must be an http(s) link")
+        if key == "poster" and value and not value.startswith("http"):
+            raise CatalogueError("poster must be an http(s) link")
         changed[key] = value
 
     if not changed:
