@@ -9,33 +9,58 @@ LANGUAGES = catalogue.LANGUAGES
 
 RULEBOOK = """CINEMA STATION ADMIN - INSTRUCTIONS
 
-Text only, no buttons. Send one message per step.
+Text only, no buttons. One message per step. This works from a phone or from
+an assistant.
 
-ADD A MOVIE - /addmovie
-  Step 1 of 4   language    one of: {LANGUAGES}
-  Step 2 of 4   title       first line: English title
-                            second line: the same title in its own script
-  Step 3 of 4   poster      send the picture itself, or an image link
-  Step 4 of 4   qualities   one at a time:  LABEL | LINK
-                            after each one send another, or reply SKIP
-  SKIP saves the movie.
+WHAT A MOVIE IS
+  One movie lives inside one language folder. The same film can exist in
+  several folders, each with its own title, poster and links.
+
+ADD A MOVIE - send /addmovie, or just /start
+  Step 1  language    one word:
+                      KANNADA, ENGLISH, TELUGU, TAMIL, HINDI, MALAYALAM,
+                      MARATHI, BENGALI, GUJARATI, PUNJABI, ODIA, ASSAMESE,
+                      URDU, BHOJPURI
+  Step 2  title       two lines in ONE message:
+                        first line  = the English title
+                        second line = the same title in its own script
+                      a single line is accepted, the local title is then empty
+  Step 3  poster      the picture itself, or an image link starting with http
+  Step 4  qualities   LABEL | LINK
+                      send ONE quality per message, or SEVERAL at once with
+                      one quality per line - both work, any number of them
+                      reply SKIP when you are done
+
+  A quality line is the label first, a pipe, then the link:
+        720p HD | https://example.com/xxxx
+        480p | https://example.com/yyyy
+        1080p | https://example.com/zzzz
+
+  At least one quality is required. SKIP saves the movie and prints its id.
+
+WHAT THE BOT REPLIES
+  after step 1     Language: KANNADA, then the step 2 prompt
+  after step 2     Title, Local title, and the id it will use
+  after step 3     Poster saved, then the step 4 prompt
+  after qualities  Quality N saved: LABEL, then asks for another or SKIP
+  after SKIP       All set. <title> is saved in <LANGUAGE>. with the id
 
 REPLACE ONE QUALITY LINK
   /editlink <LANGUAGE> <movie id> <number> <new link>
-  The number is the position of that quality on the movie.
+  the number is the position of that quality, 1 is the first
 
 CHANGE A TITLE OR THE POSTER
   /editmovie <LANGUAGE> <movie id> <field> <value>
   fields: title, title_local, poster, trailer
 
-DELETE
+DELETE ONE LANGUAGE
   /deletemovie <LANGUAGE> <movie id>
-  then the same line with  yes  at the end.
+  then the same line with  yes  at the end
 
 CHECK
-  /listmovies               everything
-  /listmovies <LANGUAGE>    one language
-  /status                   counts"""
+  /listmovies                every folder
+  /listmovies <LANGUAGE>     one folder, with ids and link counts
+  /status                    storage and counts"""
 
 
 def rulebook_text():

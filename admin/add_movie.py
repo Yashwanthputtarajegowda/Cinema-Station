@@ -120,22 +120,36 @@ async def a_links(update, context):
             return A_LINKS
         return await finish(update, context)
 
-    match = LINK_RE.match(text)
-    if not match:
+    added, bad = [], []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        match = LINK_RE.match(line)
+        if not match:
+            bad.append(line)
+            continue
+        label = match.group(1)
+        data["qualities"].append({
+            "label": label,
+            "icon": "\U0001f525" if "hd" in label.lower() else "\U0001f4fa",
+            "url": match.group(2),
+        })
+        added.append((len(data["qualities"]), label))
+
+    if not added:
         await update.message.reply_text(
             "Could not read that.\nSend the quality text and the link like this\n\n"
             "720p HD | https://example.com/xxxx")
         return A_LINKS
 
-    label = match.group(1)
-    data["qualities"].append({
-        "label": label,
-        "icon": "\U0001f525" if "hd" in label.lower() else "\U0001f4fa",
-        "url": match.group(2),
-    })
-    await update.message.reply_text(
-        f"Quality {len(data['qualities'])} saved: {label}\n\n"
-        "Do you have another quality? Send the quality text and link, or reply SKIP to finish.")
+    lines = [f"Quality {number} saved: {label}" for number, label in added]
+    if bad:
+        lines.append("")
+        lines.append(f"{len(bad)} line could not be read: {bad[0]}")
+    lines += ["",
+              "Do you have another quality? Send one per line, or reply SKIP to finish."]
+    await update.message.reply_text("\n".join(lines))
     return A_LINKS
 
 
