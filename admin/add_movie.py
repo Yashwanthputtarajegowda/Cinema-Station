@@ -99,7 +99,11 @@ async def a_poster(update, context):
                 message_id=update.message.message_id)
         except Exception as exc:
             await update.message.reply_text(
-                f"Could not save the picture: {exc}\nSend an image link instead.")
+                f"Could not save the picture: {exc}\n\n"
+                f"The bot tried to copy it into the poster channel {POSTER_CHANNEL_ID}.\n"
+                "Check that POSTER_CHANNEL_ID is the full id starting with -100, and "
+                "that this bot is an administrator of that channel.\n\n"
+                "Send an image link instead if you want to continue now.")
             return A_POSTER
         data["poster"] = ""
         data["poster_chat"] = POSTER_CHANNEL_ID

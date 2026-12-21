@@ -8,6 +8,8 @@ from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, fi
 
 import catalogue
 
+from config import POSTER_CHANNEL_ID
+
 from .common import LANGUAGES, LINK_RE, admin_only, find_movie
 
 E_LANG, E_MOVIE, E_LINK, E_VALUE = range(4)
@@ -230,7 +232,6 @@ async def m_poster(update, context):
     data = context.user_data["edit"]
 
     if update.message.photo:
-        from config import POSTER_CHANNEL_ID
         if not POSTER_CHANNEL_ID:
             await update.message.reply_text(
                 "Photos need the archive channel. Send an image link instead.")
@@ -242,7 +243,10 @@ async def m_poster(update, context):
                 message_id=update.message.message_id)
         except Exception as exc:
             await update.message.reply_text(
-                f"Could not save the picture: {exc}\nSend an image link instead.")
+                f"Could not save the picture: {exc}\n\n"
+                f"The bot tried to copy it into the poster channel {POSTER_CHANNEL_ID}.\n"
+                "Check that POSTER_CHANNEL_ID is the full id starting with -100, and "
+                "that this bot is an administrator of that channel.")
             return M_POSTER
         try:
             catalogue.update_movie(data["language"], data["movie"]["id"],
