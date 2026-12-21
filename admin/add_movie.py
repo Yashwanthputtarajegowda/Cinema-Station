@@ -11,8 +11,16 @@ from config import POSTER_CHANNEL_ID
 from .common import LANGUAGES, admin_only, draft, rulebook_text
 
 A_LANG, A_TITLE, A_POSTER, A_LINKS = range(4)
+FINISH_WORDS = {"skip", "done", "no", "no more", "finished", "stop"}
 LINK_RE = re.compile(r"^\s*(.+?)\s*\|\s*(https?://\S+)\s*$")
 
+
+STEP4 = ("Poster saved.\n\n"
+         "Step 4 of 4 - send quality 1.\n"
+         "Write the quality label yourself, whatever it is called, then a pipe, "
+         "then the link.\n\n"
+         "LABEL | LINK\n\n"
+         "One quality per line. Send as many as the movie has, then reply SKIP.")
 
 STEP1 = ("Step 1 of 4 - send the language.\n"
          "One of: " + ", ".join(l.upper() for l in LANGUAGES) + "\n\n/cancel to stop")
@@ -53,17 +61,20 @@ async def a_lang(update, context):
 
 async def a_title(update, context):
     lines = [line.strip() for line in (update.message.text or "").splitlines() if line.strip()]
-    if not lines:
-        await update.message.reply_text("Send the title as text.")
+    if len(lines) < 2:
+        await update.message.reply_text(
+            "Both titles are needed, in one message, two lines:\n\n"
+            "first line  = the English title\n"
+            "second line = the same title in its own script")
         return A_TITLE
 
     data = draft(context)
     data["title"] = lines[0]
-    data["title_local"] = lines[1] if len(lines) > 1 else ""
+    data["title_local"] = lines[1]
     data["id"] = catalogue.slug(lines[0])
     await update.message.reply_text(
         f"Title: {data['title']}\n"
-        f"Local title: {data['title_local'] or '(none)'}\n"
+        f"Local title: {data['title_local']}\n"
         f"id: {data['id']}\n\n"
         "Step 3 of 4 - send the poster: the picture itself, or an image link.")
     return A_POSTER
@@ -89,9 +100,7 @@ async def a_poster(update, context):
         data["poster"] = ""
         data["poster_chat"] = POSTER_CHANNEL_ID
         data["poster_message_id"] = archived.message_id
-        await update.message.reply_text(
-            "Poster saved.\n\nStep 4 of 4 - send quality 1: the quality text and the link, "
-            "like this\n\n720p HD | https://example.com/xxxx")
+        await update.message.reply_text(STEP4)
         return A_LINKS
 
     url = (update.message.text or "").strip()
@@ -103,9 +112,7 @@ async def a_poster(update, context):
     data["poster"] = url
     data["poster_chat"] = None
     data["poster_message_id"] = None
-    await update.message.reply_text(
-        "Poster saved.\n\nStep 4 of 4 - send quality 1: the quality text and the link, "
-        "like this\n\n720p HD | https://example.com/xxxx")
+    await update.message.reply_text(STEP4)
     return A_LINKS
 
 
@@ -113,7 +120,7 @@ async def a_links(update, context):
     text = (update.message.text or "").strip()
     data = draft(context)
 
-    if text.lower().lstrip("/") == "skip":
+    if text.lower().lstrip("/").strip() in FINISH_WORDS:
         if not data["qualities"]:
             await update.message.reply_text(
                 "Send at least one quality first, like  720p HD | https://example.com/xxxx")
@@ -148,7 +155,9 @@ async def a_links(update, context):
         lines.append("")
         lines.append(f"{len(bad)} line could not be read: {bad[0]}")
     lines += ["",
-              "Do you have another quality? Send one per line, or reply SKIP to finish."]
+              "Is that all, or are there more?",
+              "If there are more, send them directly.",
+              "If that is all, reply SKIP."]
     await update.message.reply_text("\n".join(lines))
     return A_LINKS
 

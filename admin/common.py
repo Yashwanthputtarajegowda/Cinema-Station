@@ -21,28 +21,28 @@ ADD A MOVIE - send /addmovie, or just /start
                       KANNADA, ENGLISH, TELUGU, TAMIL, HINDI, MALAYALAM,
                       MARATHI, BENGALI, GUJARATI, PUNJABI, ODIA, ASSAMESE,
                       URDU, BHOJPURI
-  Step 2  title       two lines in ONE message:
+  Step 2  title       two lines in ONE message, both required:
                         first line  = the English title
                         second line = the same title in its own script
-                      a single line is accepted, the local title is then empty
+                      a user can then search in either script
   Step 3  poster      the picture itself, or an image link starting with http
-  Step 4  qualities   LABEL | LINK
-                      send ONE quality per message, or SEVERAL at once with
-                      one quality per line - both work, any number of them
-                      reply SKIP when you are done
+  Step 4  qualities   LABEL | LINK, one quality per line
+                      the label is free text - write whatever the quality is
+                      called, there is no fixed list of qualities
+                      send one line, or several lines in one message
+                      reply SKIP when there are no more
 
   A quality line is the label first, a pipe, then the link:
-        720p HD | https://example.com/xxxx
-        480p | https://example.com/yyyy
-        1080p | https://example.com/zzzz
+        <label> | https://example.com/xxxx
 
   At least one quality is required. SKIP saves the movie and prints its id.
+  SKIP, DONE and NO all mean "no more qualities".
 
 WHAT THE BOT REPLIES
   after step 1     Language: KANNADA, then the step 2 prompt
   after step 2     Title, Local title, and the id it will use
   after step 3     Poster saved, then the step 4 prompt
-  after qualities  Quality N saved: LABEL, then asks for another or SKIP
+  after qualities  Quality N saved: LABEL, then "Is that all, or are there more?"
   after SKIP       All set. <title> is saved in <LANGUAGE>. with the id
 
 REPLACE ONE QUALITY LINK
