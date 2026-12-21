@@ -16,8 +16,11 @@ if not TOKEN:
         "TELEGRAM_BOT_TOKEN = <your BotFather token>, then redeploy."
     )
 
-# 👤 Admin ID
-ADMIN_ID = 8272078292
+# 👤 Admin ID - from Render env var ADMIN_ID, not from this file.
+# The admin bot refuses to start unless this is set, so a missing value can
+# never silently open the bot to everyone.
+_admin_raw = (os.environ.get("ADMIN_ID") or "").strip()
+ADMIN_ID = int(_admin_raw) if _admin_raw.isdigit() else None
 
 # --- MOVIE CATALOGUE -------------------------------------------------------
 # Storage lives in catalogue.py: Firestore when FIREBASE_CREDENTIALS is set,
@@ -657,10 +660,16 @@ def build_public_app():
 
 async def run_bots():
     apps = [build_public_app()]
-    if ADMIN_TOKEN:
-        apps.append(build_admin_app())
-    else:
+    if not ADMIN_TOKEN:
         print("ADMIN_BOT_TOKEN not set - the admin bot is not running.")
+    elif ADMIN_ID is None:
+        print("!" * 70)
+        print("ADMIN_ID is not set (or is not a number) - the admin bot is NOT running.")
+        print("Add ADMIN_ID = your Telegram user id in Render -> Environment, then redeploy.")
+        print("!" * 70)
+    else:
+        apps.append(build_admin_app())
+        print("Admin bot enabled for user id", ADMIN_ID)
 
     for app in apps:
         await app.initialize()
