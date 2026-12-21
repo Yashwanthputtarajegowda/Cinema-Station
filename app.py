@@ -5,8 +5,13 @@ from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 
-# 🔑 API Token
-TOKEN = '8921935217:AAFHPRRhrAoMxwH63HxIAW-milsdmU7Ac3Q'
+# 🔑 API Token (loaded from Render environment variables, never hardcoded)
+TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+if not TOKEN:
+    raise RuntimeError(
+        "TELEGRAM_BOT_TOKEN is not set. Add it in Render -> Environment -> "
+        "TELEGRAM_BOT_TOKEN = <your BotFather token>, then redeploy."
+    )
 
 # 👤 Admin ID
 ADMIN_ID = 8272078292
