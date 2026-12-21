@@ -10,7 +10,7 @@ from . import add_movie, delete_movie, edit_movie, list_movies, status
 def build_admin_app():
     app = Application.builder().token(ADMIN_TOKEN).build()
     app.add_handler(add_movie.build_handler())
-    app.add_handler(CommandHandler("listmovies", list_movies.a_list))
+    app.add_handler(list_movies.build_list_handler())
     app.add_handler(edit_movie.build_editlink_handler())
     app.add_handler(edit_movie.build_editmovie_handler())
     app.add_handler(delete_movie.build_delete_handler())

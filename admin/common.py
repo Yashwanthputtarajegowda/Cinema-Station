@@ -84,9 +84,10 @@ DELETE ONE LANGUAGE - /deletemovie
   poster message in the channel. The channel itself is not touched.
 
 CHECK
-  /listmovies                every folder
-  /listmovies <LANGUAGE>     one folder, with ids and link counts
-  /status                    storage and counts"""
+  /listmovies                asks for the language, then lists it
+  /listmovies <LANGUAGE>     lists it straight away
+  the list shows how many movies that folder has, each name, and its qualities
+  /status                    storage backend and how many movies per folder"""
 
 
 def rulebook_text():
