@@ -1,6 +1,5 @@
 import os
 import threading
-import re
 from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
@@ -15,11 +14,6 @@ if not TOKEN:
 
 # 👤 Admin ID
 ADMIN_ID = 8272078292
-
-# 📢 3 Log Channels
-NEW_USER_CHANNEL = -1004338597379   
-USER_MSG_CHANNEL = -1004358952087   
-BUTTON_ACT_CHANNEL = -1004310630779 
 
 # WEB APP URL
 WEB_APP_URL = "https://my-telegram-bot-czk6.onrender.com"
@@ -251,55 +245,9 @@ def get_language_keyboard(movie_name=""):
         [InlineKeyboardButton(en, callback_data=f"{prefix}english"), InlineKeyboardButton("All Movies", callback_data="show_all_movies")]
     ]
 
-# --- CHANNEL REPLY HANDLER ---
-async def handle_channel_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    msg = update.channel_post or update.message
-    if not msg or not msg.reply_to_message:
-        return
-
-    original_text = msg.reply_to_message.text or msg.reply_to_message.caption or ""
-    user_match = re.search(r"User ID:\s*`?(\d+)`?", original_text) or re.search(r"\(`?(\d+)`?\)", original_text)
-    msg_id_match = re.search(r"Message ID:\s*`?(\d+)`?", original_text)
-
-    if user_match:
-        target_user_id = int(user_match.group(1))
-        reply_text = msg.text
-        reply_to_msg_id = int(msg_id_match.group(1)) if msg_id_match else None
-
-        try:
-            await context.bot.send_message(chat_id=target_user_id, text=f"📩 *Message from Admin:*\n\n{reply_text}", reply_to_message_id=reply_to_msg_id, parse_mode="Markdown")
-        except Exception:
-            await context.bot.send_message(chat_id=target_user_id, text=f"📩 *Message from Admin:*\n\n{reply_text}", parse_mode="Markdown")
-
 # --- START COMMAND (UPDATED WITH FULL USER DETAILS) ---
 # --- START COMMAND ---
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user = update.effective_user
-
-    # ಬಳಕೆದಾರರ ಸಂಪೂರ್ಣ ವಿವರಗಳನ್ನು ಪಡೆಯುವುದು
-    first_name = user.first_name if user.first_name else "N/A"
-    last_name = user.last_name if user.last_name else "N/A"
-    username = f"@{user.username}" if user.username else "N/A"
-    lang_code = user.language_code if user.language_code else "N/A"
-    is_premium = "Yes ⭐" if user.is_premium else "No ❌"
-
-    # ಸಂದೇಶದ ಡಿಸೈನ್ (Full Details)
-    log_text = (
-        f"🚨 *New User Joined Cinema Station Bot!*\n\n"
-        f"👤 *First Name:* {first_name}\n"
-        f"👥 *Last Name:* {last_name}\n"
-        f"🆔 *User ID:* `{user.id}`\n"
-        f"🌐 *Username:* {username}\n"
-        f"🌍 *Language:* {lang_code}\n"
-        f"💎 *Premium User:* {is_premium}\n"
-        f"🔗 *Profile:* [Click to Message](tg://user?id={user.id})"
-    )
-
-    try:
-        await context.bot.send_message(chat_id=NEW_USER_CHANNEL, text=log_text, parse_mode="Markdown")
-    except Exception as e:
-        print(f"Log Error: {e}")
-
     keyboard = [
         [InlineKeyboardButton("📱 Open Cinema Mini App", web_app=WebAppInfo(url=WEB_APP_URL))],
         [InlineKeyboardButton("Choice Language", callback_data="open_language_menu")],
@@ -392,12 +340,7 @@ async def send_all_movies(send_func):
     await send_func(text="*Available Movies List:*", parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user = update.effective_user
     text = update.message.text.lower().strip()
-
-    try:
-        await context.bot.send_message(chat_id=USER_MSG_CHANNEL, text=f"💬 *User:* {user.full_name}\n💬 *Typed:* `{update.message.text}`", parse_mode="Markdown")
-    except Exception: pass
 
     movie_key = ""
     if any(k in text for k in ['karaval', 'karavali', 'karvali', 'karawali']): movie_key = "karavali"
@@ -420,10 +363,6 @@ async def handle_button_click(update: Update, context: ContextTypes.DEFAULT_TYPE
     query = update.callback_query
     await query.answer()
     data = query.data
-
-    try:
-        await context.bot.send_message(chat_id=BUTTON_ACT_CHANNEL, text=f"🔘 *Click:* `{data}` by {update.effective_user.first_name}", parse_mode="Markdown")
-    except Exception: pass
 
     if data == "open_language_menu":
         await query.message.reply_text("Select Language:", reply_markup=InlineKeyboardMarkup(get_language_keyboard()))
@@ -460,7 +399,6 @@ if __name__ == '__main__':
 
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
-    app.add_handler(MessageHandler(filters.Chat(USER_MSG_CHANNEL) & filters.REPLY, handle_channel_reply))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     app.add_handler(CallbackQueryHandler(handle_button_click))
 
