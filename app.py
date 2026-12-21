@@ -658,25 +658,66 @@ def build_public_app():
     return app
 
 
+async def start_bot(label, builder):
+    """Start one bot. A failure here must never stop the other bot."""
+    try:
+        application = builder()
+    except Exception as exc:
+        print("!" * 70)
+        print(f"{label} could not be created: {type(exc).__name__}: {exc}")
+        print("The token for this bot is wrong. Fix it in Render -> Environment.")
+        print("!" * 70)
+        return None
+
+    try:
+        await application.initialize()
+        await application.start()
+        await application.updater.start_polling(drop_pending_updates=True)
+        print(f"{label} is polling as @{application.bot.username}")
+        return application
+    except Exception as exc:
+        print("!" * 70)
+        print(f"{label} failed to start: {type(exc).__name__}: {exc}")
+        if "Conflict" in type(exc).__name__ or "Conflict" in str(exc):
+            print("Telegram says another process is already polling this token.")
+            print("Same token in two places, or two Render services running.")
+        print("!" * 70)
+        return None
+
+
 async def run_bots():
-    apps = [build_public_app()]
+    started = []
+
+    public = await start_bot("Public bot", build_public_app)
+    if public:
+        started.append(public)
+
     if not ADMIN_TOKEN:
         print("ADMIN_BOT_TOKEN not set - the admin bot is not running.")
+    elif ADMIN_TOKEN == TOKEN:
+        print("!" * 70)
+        print("ADMIN_BOT_TOKEN is the SAME as TELEGRAM_BOT_TOKEN.")
+        print("Two pollers on one token do not work - Telegram blocks both.")
+        print("Put the admin bot's own token in ADMIN_BOT_TOKEN and redeploy.")
+        print("!" * 70)
     elif ADMIN_ID is None:
         print("!" * 70)
         print("ADMIN_ID is not set (or is not a number) - the admin bot is NOT running.")
         print("Add ADMIN_ID = your Telegram user id in Render -> Environment, then redeploy.")
         print("!" * 70)
     else:
-        apps.append(build_admin_app())
-        print("Admin bot enabled for user id", ADMIN_ID)
+        admin = await start_bot("Admin bot", build_admin_app)
+        if admin:
+            started.append(admin)
+            print("Admin bot enabled for user id", ADMIN_ID)
 
-    for app in apps:
-        await app.initialize()
-        await app.start()
-        await app.updater.start_polling(drop_pending_updates=True)
+    if not started:
+        print("!" * 70)
+        print("NO BOT IS POLLING - nothing will answer in Telegram.")
+        print("Fix the tokens in Render -> Environment and redeploy.")
+        print("!" * 70)
 
-    print(f"Polling {len(apps)} bot(s) | catalogue backend: {catalogue.backend()}")
+    print(f"Polling {len(started)} bot(s) | catalogue backend: {catalogue.backend()}")
     await asyncio.Event().wait()
 
 
