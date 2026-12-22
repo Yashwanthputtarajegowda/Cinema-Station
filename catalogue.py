@@ -138,25 +138,56 @@ def get_movie(lang, movie_id):
     return None
 
 
+def normalise(text):
+    """Lower case, punctuation to spaces, single spaces. Used for matching only."""
+    value = (text or "").lower()
+    value = re.sub(r"[\(\)\[\]#*_\-\u2013\u2014.,!?:;\'\"]+", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
+MIN_PARTIAL = 4
+
+
 def find_by_name(text):
-    """[(lang, movie)] whose title or keywords match the typed text."""
-    text = (text or "").strip().lower()
-    if not text:
+    """[(lang, movie)] for a typed name.
+
+    An exact title wins outright, so "Billa (2025)" can never return another
+    film that merely shares a word. Otherwise the query and the titles are
+    matched as substrings of each other, so a partial name still works.
+    The print tag is never matched - it is a label like "Kannada HDRip" and
+    matching it made short tags hit every movie.
+    """
+    query = normalise(text)
+    if not query:
         return []
-    hits = []
+
+    exact, partial = [], []
     for lang in LANGUAGES:
         try:
             items = movies(lang)
         except CatalogueError:
             continue
         for movie in items:
-            keys = [movie.get("title", "").lower(),
-                    movie.get("title_local", "").lower(),
-                    movie.get("title_tag", "").lower()] + [
-                k.lower() for k in movie.get("keywords", [])]
-            if any(key and key in text for key in keys):
-                hits.append((lang, movie))
-    return hits
+            titles = [normalise(movie.get("title")), normalise(movie.get("title_local"))]
+            keys = [t for t in titles if t]
+            keys += [normalise(k) for k in movie.get("keywords", []) if normalise(k)]
+
+            if query in titles:
+                exact.append((lang, movie))
+                continue
+
+            for key in keys:
+                if query == key:
+                    exact.append((lang, movie))
+                    break
+                if len(query) >= MIN_PARTIAL and query in key:
+                    partial.append((lang, movie))
+                    break
+                if len(key) >= MIN_PARTIAL and key in query:
+                    partial.append((lang, movie))
+                    break
+
+    return exact or partial
 
 
 def languages_for(movie_id):
@@ -212,8 +243,7 @@ def save_movie(lang, data):
         "qualities": _clean_qualities(data.get("qualities")),
         "keywords": [k.strip().lower() for k in (
             data.get("keywords")
-            or [title.lower(), (data.get("title_local") or "").strip().lower(),
-                (data.get("title_tag") or "").strip().lower()]
+            or [title.lower(), (data.get("title_local") or "").strip().lower()]
         ) if k.strip()],
         "language": lang,
         "updated_at": time.time(),

@@ -56,7 +56,12 @@ async def handle_message(update, context):
     buttons = [InlineKeyboardButton(lang.upper(), callback_data=f"show_{lang}_{movie['id']}")
                for lang, movie in hits]
     rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+
+    languages = {lang for lang, _ in hits}
+    if len(languages) == len(hits):
+        headline = f"<b>{esc(hits[0][1]['title'])}</b> is available in {len(hits)} languages."
+    else:
+        headline = "More than one movie matches."
     await update.message.reply_text(
-        f"<b>{esc(hits[0][1]['title'])}</b> is available in {len(hits)} languages. "
-        "Which one?",
+        f"{headline} Which one?",
         reply_markup=InlineKeyboardMarkup(rows), parse_mode="HTML")
